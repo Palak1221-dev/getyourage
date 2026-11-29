@@ -1,0 +1,775 @@
+---
+/**
+ * Shared app header for the Smart Document Studio workflow
+ * (generator → workspace → editor).
+ *
+ * Presentational only: routing and behaviour stay in each page's script.
+ * This component provides one consistent bar with
+ *   • step navigation across the three routes,
+ *   • the current document title,
+ *   • a save-status pill,
+ * plus slots for route-specific actions (`actions`) and tool controls (`tools`).
+ *
+ * The dynamic bits (title + save status + step availability) are driven by
+ * src/scripts/adg-doc-header.ts through the `data-adg-*` hooks.
+ */
+export type DocStep = "generator" | "workspace" | "editor";
+
+export interface Props {
+  /** Which route is active (highlighted in the step nav). */
+  step: DocStep;
+  /** Back control as a <button> (pages that navigate from their script). */
+  backId?: string;
+  /** Back control as a plain <a> (native navigation). */
+  backHref?: string;
+  /** Visible back label — hidden on small screens. */
+  backLabel?: string;
+  /** Element id for the title span (kept for page scripts/tests). */
+  titleId?: string;
+  /** Server-rendered title fallback (the script keeps it in sync). */
+  title?: string;
+  /** Element id for the words/pages meta slot content. */
+  metaId?: string;
+  /** Whether a document is loaded — gates steps 2 and 3. */
+  hasDoc?: boolean;
+  /** Stick the bar under the site header (marketing page). */
+  sticky?: boolean;
+  /** Extra classes on the <header> element. */
+  class?: string;
+}
+
+const {
+  step,
+  backId,
+  backHref,
+  backLabel = "Back",
+  titleId,
+  title = "",
+  metaId,
+  hasDoc = true,
+  sticky = false,
+  class: className = "",
+} = Astro.props;
+
+const STEPS: { key: DocStep; label: string; href: string; n: string }[] = [
+  // Trailing slashes matter: the site is `trailingSlash: 'always'`, and a
+  // slash-less internal URL 404s in dev instead of redirecting.
+  { key: "generator", label: "Generate", href: "/smart-document-studio/", n: "1" },
+  { key: "workspace", label: "Workspace", href: "/smart-document-studio/workspace/", n: "2" },
+  { key: "editor", label: "Editor", href: "/smart-document-studio/editor/", n: "3" },
+];
+const isActive = (k: DocStep) => k === step;
+const gated = (k: DocStep) => !hasDoc && k !== "generator";
+---
+
+<style is:global>
+  /* ============ Shared document app header (all three routes) ============ */
+  .adg-hd {
+    position: relative;
+    z-index: 40;
+    background: color-mix(in srgb, var(--color-canvas) 92%, transparent);
+    backdrop-filter: blur(14px);
+    -webkit-backdrop-filter: blur(14px);
+    border-bottom: 1px solid var(--color-hairline);
+    box-shadow: 0 1px 2px rgba(0, 0, 0, 0.02);
+    transition: background .2s ease, border-color .2s ease, box-shadow .2s ease;
+  }
+  .adg-hd.is-sticky {
+    position: sticky;
+    top: 0;
+    box-shadow: 0 1px 3px rgba(0, 0, 0, 0.04), 0 4px 12px -2px rgba(0, 0, 0, 0.03);
+  }
+  .adg-hd-row {
+    display: flex; align-items: center; gap: 8px;
+    height: 52px; padding: 0 16px;
+    width: 100%;
+  }
+  /* Align navigation row with generator page container grid */
+  .adg-hd[data-adg-step="generator"] .adg-hd-row {
+    max-width: 80rem;
+    margin-left: auto;
+    margin-right: auto;
+  }
+  @media (min-width: 640px) {
+    .adg-hd[data-adg-step="generator"] .adg-hd-row {
+      padding-left: 24px;
+      padding-right: 24px;
+    }
+  }
+  .adg-hd-spacer { flex: 1; min-width: 4px; }
+  .adg-hd-sep { width: 1px; height: 18px; background: var(--color-hairline); margin: 0 4px; flex-shrink: 0; }
+
+  /* Buttons (shared by every header action on every route) */
+  .adg-hd-btn {
+    display: inline-flex; align-items: center; justify-content: center; gap: 6px;
+    height: 32px; padding: 0 12px; border-radius: 8px;
+    border: 1px solid var(--color-hairline); background: var(--color-canvas);
+    color: var(--color-body); font-size: 12.5px; font-weight: 600;
+    cursor: pointer; white-space: nowrap; text-decoration: none; flex-shrink: 0;
+    box-shadow: 0 1px 2px rgba(0, 0, 0, 0.02);
+    transition: all .16s cubic-bezier(0.16, 1, 0.3, 1);
+  }
+  .adg-hd-btn:hover {
+    background: var(--color-canvas-soft-2); color: var(--color-ink);
+    border-color: var(--color-hairline-strong, #cbd5e1);
+    transform: translateY(-0.5px);
+  }
+  .adg-hd-btn:active { transform: translateY(.5px) scale(.98); }
+  .adg-hd-btn:disabled { opacity: .35; cursor: not-allowed; transform: none; box-shadow: none; }
+  .adg-hd-btn svg { flex-shrink: 0; }
+  .adg-hd-btn--icon { width: 32px; padding: 0; }
+  .adg-hd-btn--primary {
+    background: linear-gradient(180deg, #2563eb, #1d4ed8) !important; color: #fff !important;
+    border-color: #1d4ed8 !important;
+    box-shadow: 0 1px 2px rgba(37, 99, 235, 0.22), 0 2px 6px -1px rgba(37, 99, 235, 0.32);
+  }
+  .adg-hd-btn--primary:hover {
+    background: linear-gradient(180deg, #1d4ed8, #1e40af) !important;
+    border-color: #1e40af !important;
+    color: #fff !important;
+    box-shadow: 0 2px 4px rgba(37, 99, 235, 0.25), 0 4px 12px -1px rgba(37, 99, 235, 0.40);
+    transform: translateY(-.5px);
+  }
+  .adg-hd-btn--primary:active {
+    transform: translateY(.5px) scale(.98);
+    box-shadow: 0 1px 2px rgba(37, 99, 235, 0.30);
+  }
+  .adg-hd-btn[aria-pressed="true"] {
+    background: rgba(37, 99, 235, .10); color: var(--color-link); border-color: rgba(37, 99, 235, .28);
+  }
+  .adg-hd-btn[aria-pressed="true"]:hover { background: rgba(37, 99, 235, .16); }
+  .adg-hd-btn.is-flash { color: #047857; }
+  .adg-hd-btn.adg-hd-btn--danger:hover { background: #dc2626; color: #fff; border-color: #dc2626; }
+  .adg-hd-select {
+    height: 32px; padding: 0 8px; border-radius: 8px; font-size: 12px; font-weight: 600;
+    border: 1px solid var(--color-hairline); background: var(--color-canvas); color: var(--color-ink);
+    cursor: pointer; outline: none; transition: border-color .15s ease, box-shadow .15s ease;
+  }
+  .adg-hd-select:hover { border-color: var(--color-hairline-strong); }
+  .adg-hd-select:focus { border-color: var(--color-link); box-shadow: 0 0 0 3px rgba(37, 99, 235, .10); }
+
+  /* Brand */
+  .adg-hd-brand {
+    display: inline-flex; align-items: center; gap: 8px; flex-shrink: 0;
+    text-decoration: none; border-radius: 9px;
+    transition: opacity .15s ease;
+  }
+  .adg-hd-brand:hover { opacity: .9; }
+  .adg-hd-logo {
+    width: 28px; height: 28px; border-radius: 8px; flex-shrink: 0;
+    background: linear-gradient(135deg, #2563eb, #1d4ed8); color: #fff;
+    display: flex; align-items: center; justify-content: center;
+    box-shadow: 0 1px 2px rgba(37, 99, 235, .25), 0 2px 6px -1px rgba(37, 99, 235, .20);
+    transition: transform .2s cubic-bezier(0.16, 1, 0.3, 1), box-shadow .2s ease;
+  }
+  .adg-hd-brand:hover .adg-hd-logo {
+    transform: translateY(-.5px) scale(1.03);
+    box-shadow: 0 2px 8px rgba(37, 99, 235, .35);
+  }
+  .adg-hd-brand-name {
+    font-size: 13.5px; font-weight: 750; letter-spacing: -.015em; color: var(--color-ink);
+    white-space: nowrap; font-family: var(--font-sans);
+  }
+
+  /* Step navigation (generator → workspace → editor) */
+  .adg-hd-steps {
+    display: flex; align-items: center; gap: 3px; flex-shrink: 0;
+    padding: 3px; border-radius: 999px;
+    background: var(--color-canvas-soft-2); border: 1px solid var(--color-hairline);
+    box-shadow: inset 0 1px 1px rgba(0, 0, 0, .02);
+  }
+  .adg-hd-step {
+    display: inline-flex; align-items: center; gap: 6px;
+    height: 26px; padding: 0 11px 0 5px; border-radius: 999px;
+    font-size: 11.5px; font-weight: 600; color: var(--color-mute); text-decoration: none;
+    transition: all .18s cubic-bezier(0.16, 1, 0.3, 1);
+  }
+  .adg-hd-step:hover { color: var(--color-ink); background: rgba(0, 0, 0, .03); }
+  .adg-hd-step-num {
+    width: 18px; height: 18px; border-radius: 999px; flex-shrink: 0;
+    display: inline-flex; align-items: center; justify-content: center;
+    font-size: 9.5px; font-weight: 800; font-variant-numeric: tabular-nums;
+    background: var(--color-canvas); border: 1px solid var(--color-hairline); color: var(--color-mute);
+    transition: all .18s ease;
+  }
+  .adg-hd-step[aria-current="step"] {
+    background: var(--color-canvas); color: var(--color-ink); font-weight: 700;
+    box-shadow: 0 1px 3px rgba(0, 0, 0, .07), 0 1px 2px rgba(0, 0, 0, .04);
+  }
+  .adg-hd-step[aria-current="step"] .adg-hd-step-num {
+    background: var(--color-link); border-color: var(--color-link); color: #fff;
+    box-shadow: 0 1px 3px rgba(37, 99, 235, .30);
+  }
+  .adg-hd-step[aria-disabled="true"] { opacity: .42; pointer-events: none; }
+
+  /* Document title + save status */
+  .adg-hd-doc {
+    display: inline-flex; align-items: center; gap: 7px;
+    min-width: 90px; flex: 0 1 auto; max-width: 32vw; color: var(--color-mute);
+    padding: 3px 10px; border-radius: 8px;
+    background: var(--color-canvas-soft-2); border: 1px solid var(--color-hairline);
+  }
+  .adg-hd-doc > svg { flex-shrink: 0; color: var(--color-link); opacity: .85; }
+  .adg-hd-title {
+    font-size: 13px; font-weight: 650; color: var(--color-ink); letter-spacing: -.01em;
+    min-width: 60px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap;
+  }
+  /* No document yet: the save pill carries the message, so drop the empty slot. */
+  .adg-hd-doc:has(.adg-hd-title:empty) { display: none; }
+  .adg-hd-save {
+    display: inline-flex; align-items: center; gap: 6px; flex-shrink: 0;
+    height: 26px; padding: 0 10px; border-radius: 999px;
+    border: 1px solid var(--color-hairline); background: var(--color-canvas);
+    font-size: 11.5px; font-weight: 650; color: var(--color-mute); white-space: nowrap;
+    box-shadow: 0 1px 2px rgba(0, 0, 0, .02);
+    transition: all .2s ease;
+    cursor: pointer;
+  }
+  .adg-hd-save:hover {
+    border-color: var(--color-hairline-strong);
+    background: var(--color-canvas-soft-2);
+    color: var(--color-ink);
+  }
+  .adg-hd-save:active { transform: translateY(0.5px) scale(0.98); }
+
+  /* Command palette button in header */
+  .adg-hd-cmd-btn {
+    display: inline-flex; align-items: center; gap: 5px;
+    height: 28px; padding: 0 8px; border-radius: 8px;
+    border: 1px solid var(--color-hairline); background: var(--color-canvas);
+    color: var(--color-mute); font-size: 11.5px; font-weight: 600;
+    cursor: pointer; transition: all .16s ease; text-decoration: none; flex-shrink: 0;
+  }
+  .adg-hd-cmd-btn:hover {
+    background: var(--color-canvas-soft-2); color: var(--color-ink);
+    border-color: var(--color-hairline-strong); transform: translateY(-0.5px);
+  }
+  .adg-hd-cmd-btn:active { transform: translateY(0.5px) scale(0.98); }
+  .adg-kbd {
+    display: inline-flex; align-items: center; justify-content: center;
+    font-size: 9.5px; font-family: inherit; font-weight: 750;
+    background: var(--color-canvas-soft-2); border: 1px solid var(--color-hairline);
+    border-radius: 4px; padding: 1.5px 5px; color: var(--color-mute); line-height: 1;
+  }
+
+  /* Command Palette Modal */
+  .adg-cmd-modal {
+    position: fixed; inset: 0; z-index: 120;
+    display: flex; align-items: flex-start; justify-content: center;
+    padding: 12vh 16px 24px;
+    animation: adg-cmd-fade-in 0.16s cubic-bezier(0.16, 1, 0.3, 1) both;
+  }
+  .adg-cmd-modal.hidden { display: none; }
+  .adg-cmd-backdrop {
+    position: absolute; inset: 0;
+    background: rgba(15, 23, 42, 0.45);
+    backdrop-filter: blur(5px); -webkit-backdrop-filter: blur(5px);
+  }
+  .adg-cmd-card {
+    position: relative; z-index: 2; width: 100%; max-width: 580px;
+    background: var(--color-canvas); border: 1px solid var(--color-hairline);
+    border-radius: 14px; box-shadow: 0 20px 50px -10px rgba(0, 0, 0, 0.28), 0 0 0 1px rgba(0,0,0,0.04);
+    display: flex; flex-direction: column; overflow: hidden; max-height: 72vh;
+  }
+  .adg-cmd-search-wrap {
+    display: flex; align-items: center; gap: 10px; padding: 12px 14px;
+    border-bottom: 1px solid var(--color-hairline); background: var(--color-canvas);
+  }
+  .adg-cmd-search-icon { color: var(--color-mute); flex-shrink: 0; }
+  .adg-cmd-input {
+    flex: 1; min-width: 0; border: none; outline: none; background: transparent;
+    font-size: 13.5px; font-weight: 550; color: var(--color-ink);
+  }
+  .adg-cmd-input::placeholder { color: var(--color-mute); }
+  .adg-cmd-list {
+    flex: 1; overflow-y: auto; padding: 6px; min-height: 120px; max-height: 48vh;
+    overscroll-behavior: contain; scrollbar-width: thin;
+  }
+  .adg-cmd-group-title {
+    font-size: 10px; font-weight: 750; text-transform: uppercase; letter-spacing: 0.06em;
+    color: var(--color-mute); padding: 8px 10px 4px;
+  }
+  .adg-cmd-item {
+    display: flex; align-items: center; gap: 10px; padding: 8px 10px; border-radius: 8px;
+    border: none; background: transparent; color: var(--color-body); width: 100%;
+    cursor: pointer; text-align: left; font-size: 12.5px; font-weight: 550;
+    transition: background .12s ease, color .12s ease;
+  }
+  .adg-cmd-item:hover, .adg-cmd-item.active {
+    background: var(--color-canvas-soft-2); color: var(--color-ink);
+  }
+  .adg-cmd-item.active {
+    background: rgba(37, 99, 235, 0.08); color: var(--color-link); font-weight: 650;
+  }
+  .adg-cmd-item-icon {
+    width: 20px; height: 20px; border-radius: 5px; flex-shrink: 0;
+    display: flex; align-items: center; justify-content: center;
+    background: var(--color-canvas-soft); color: var(--color-mute);
+  }
+  .adg-cmd-item.active .adg-cmd-item-icon {
+    background: rgba(37, 99, 235, 0.12); color: var(--color-link);
+  }
+  .adg-cmd-item-text { flex: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+  .adg-cmd-item-badge {
+    font-size: 10px; font-weight: 650; color: var(--color-mute); background: var(--color-canvas-soft-2);
+    padding: 1px 6px; border-radius: 4px; flex-shrink: 0;
+  }
+  .adg-cmd-footer {
+    display: flex; align-items: center; justify-content: space-between; padding: 8px 14px;
+    border-top: 1px solid var(--color-hairline); background: var(--color-canvas-soft);
+    font-size: 11px; color: var(--color-mute);
+  }
+  .adg-cmd-footer-hints { display: flex; align-items: center; gap: 10px; }
+  .adg-cmd-footer-link {
+    background: none; border: none; font-size: 11px; font-weight: 600; color: var(--color-link);
+    cursor: pointer; padding: 0;
+  }
+  .adg-cmd-footer-link:hover { text-decoration: underline; }
+
+  /* Shortcuts Guide Modal */
+  .adg-shortcuts-card {
+    position: relative; z-index: 2; width: 100%; max-width: 640px;
+    background: var(--color-canvas); border: 1px solid var(--color-hairline);
+    border-radius: 16px; box-shadow: 0 24px 60px -12px rgba(0,0,0,0.25);
+    padding: 22px; max-height: 85vh; overflow-y: auto;
+  }
+  .adg-shortcuts-head {
+    display: flex; align-items: center; justify-content: space-between; margin-bottom: 16px;
+    padding-bottom: 12px; border-bottom: 1px solid var(--color-hairline);
+  }
+  .adg-shortcuts-grid {
+    display: grid; grid-template-columns: 1fr; gap: 16px;
+  }
+  @media (min-width: 640px) {
+    .adg-shortcuts-grid { grid-template-columns: 1fr 1fr; }
+  }
+  .adg-shortcuts-group {
+    background: var(--color-canvas-soft); border: 1px solid var(--color-hairline);
+    border-radius: 10px; padding: 12px; display: flex; flex-direction: column; gap: 8px;
+  }
+  .adg-shortcuts-group-title {
+    font-size: 10.5px; font-weight: 750; text-transform: uppercase; letter-spacing: 0.05em;
+    color: var(--color-link); margin-bottom: 2px;
+  }
+  .adg-shortcut-row {
+    display: flex; align-items: center; justify-content: space-between; font-size: 11.5px;
+  }
+  .adg-shortcut-label { color: var(--color-body); }
+  @keyframes adg-cmd-fade-in { from { opacity: 0; transform: translateY(-8px) scale(0.99); } to { opacity: 1; transform: translateY(0) scale(1); } }
+  .adg-hd-save-dot {
+    width: 7px; height: 7px; border-radius: 50%; flex-shrink: 0;
+    background: var(--color-hairline-strong);
+    transition: all .2s ease;
+  }
+  .adg-hd-save [data-adg-save-time] { opacity: .75; font-weight: 600; }
+  .adg-hd-save[data-state="saved"] {
+    color: #047857; border-color: rgba(16, 185, 129, .32);
+    background: rgba(16, 185, 129, .06);
+  }
+  .adg-hd-save[data-state="saved"] .adg-hd-save-dot {
+    background: #10b981; box-shadow: 0 0 0 3px rgba(16, 185, 129, .18);
+  }
+  .adg-hd-save[data-state="saving"],
+  .adg-hd-save[data-state="draft"],
+  .adg-hd-save[data-state="dirty"] {
+    color: #b45309; border-color: rgba(245, 158, 11, .36);
+    background: rgba(245, 158, 11, .06);
+  }
+  .adg-hd-save[data-state="saving"] .adg-hd-save-dot,
+  .adg-hd-save[data-state="draft"] .adg-hd-save-dot,
+  .adg-hd-save[data-state="dirty"] .adg-hd-save-dot {
+    background: #f59e0b; box-shadow: 0 0 0 3px rgba(245, 158, 11, .18);
+  }
+  .adg-hd-save[data-state="saving"] .adg-hd-save-dot { animation: adg-hd-pulse 1.1s ease-in-out infinite; }
+  @keyframes adg-hd-pulse { 0%, 100% { opacity: 1; } 50% { opacity: .35; } }
+
+  :root[data-theme="dark"] .adg-hd-save[data-state="saved"] { color: #34d399; border-color: rgba(52, 211, 153, .32); }
+  :root[data-theme="dark"] .adg-hd-save[data-state="saving"],
+  :root[data-theme="dark"] .adg-hd-save[data-state="draft"],
+  :root[data-theme="dark"] .adg-hd-save[data-state="dirty"] { color: #fbbf24; border-color: rgba(251, 191, 36, .32); }
+  :root[data-theme="dark"] .adg-hd-btn.is-flash { color: #34d399; }
+
+  /* Secondary tool row (editor) */
+  .adg-hd-tools {
+    display: flex; align-items: center; gap: 6px; flex-wrap: wrap;
+    padding: 5px 14px 6px;
+    border-top: 1px solid var(--color-hairline);
+    background: color-mix(in srgb, var(--color-canvas-soft) 60%, var(--color-canvas));
+  }
+  .adg-hd-meta {
+    font-size: 11.5px; font-weight: 700; color: var(--color-link); white-space: nowrap; font-variant-numeric: tabular-nums;
+    background: rgba(37, 99, 235, 0.06); border: 1px solid rgba(37, 99, 235, 0.16);
+    border-radius: 999px; padding: 2.5px 9px;
+  }
+
+  /* Zoom cluster (editor) */
+  .adg-hd-zoom {
+    display: inline-flex; align-items: center; gap: 1px;
+    background: var(--color-canvas); border: 1px solid var(--color-hairline);
+    border-radius: 8px; padding: 1px;
+  }
+  .adg-hd-zoom-btn {
+    width: 26px; height: 26px; border-radius: 6px; border: 1px solid transparent;
+    background: transparent; color: var(--color-ink); font-size: 14px; font-weight: 700;
+    cursor: pointer; display: inline-flex; align-items: center; justify-content: center;
+    transition: background .12s ease;
+  }
+  .adg-hd-zoom-btn:hover { background: var(--color-canvas-soft-2); }
+  .adg-hd-zoom-label {
+    font-size: 11.5px; font-weight: 650; color: var(--color-mute);
+    min-width: 42px; text-align: center; font-variant-numeric: tabular-nums;
+  }
+
+  /* Responsive: shed labels before anything wraps or clips */
+  @media (max-width: 1500px) {
+    .adg-hd-brand-name { display: none; }
+  }
+  @media (max-width: 1180px) {
+    .adg-hd-meta { display: none; }
+    .adg-hd-save [data-adg-save-time] { display: none; }
+    .adg-hd-step-label { display: none; }
+    .adg-hd-step { padding: 0 5px; }
+    .adg-hd-doc { max-width: 26vw; }
+    .adg-hd-cmd-label { display: none; }
+  }
+  @media (max-width: 900px) {
+    .adg-hd-doc { max-width: 30vw; }
+  }
+  @media (max-width: 768px) {
+    .adg-hd-row { height: 48px; padding: 0 8px; gap: 4px; }
+    .adg-hd-btn { padding: 0 7px; min-width: 30px; height: 30px; }
+    .adg-hd-btn-label { display: none; }
+    .adg-hd-btn--icon { width: 30px; }
+    .adg-hd-sep { margin: 0 1px; }
+    .adg-hd-title { max-width: 24vw; }
+    .adg-hd-save-text { display: none; }
+    .adg-hd-save { padding: 0 6px; width: 28px; justify-content: center; }
+    .adg-hd-steps { padding: 2px; gap: 2px; }
+    .adg-hd-step { padding: 0 4px; gap: 0; }
+    .adg-hd-doc { display: none; }
+    .adg-kbd { display: none; }
+
+    /* Secondary tool row (editor) horizontally scrollable */
+    .adg-hd-tools {
+      flex-wrap: nowrap;
+      overflow-x: auto;
+      -webkit-overflow-scrolling: touch;
+      padding: 4px 8px;
+      gap: 4px;
+      scrollbar-width: none;
+    }
+    .adg-hd-tools::-webkit-scrollbar {
+      display: none;
+    }
+  }
+  @media (max-width: 640px) {
+    .adg-cmd-modal { padding: 16px 10px; align-items: center; }
+    .adg-cmd-card { max-width: 100%; border-radius: 12px; }
+    .adg-shortcuts-card { padding: 16px 12px; max-width: calc(100vw - 20px); border-radius: 14px; }
+  }
+  @media (max-width: 480px) {
+    .adg-hd-row { padding: 0 6px; gap: 3px; }
+    .adg-hd-cmd-btn { display: none; }
+    .adg-hd-brand { gap: 4px; }
+    .adg-hd-logo { width: 26px; height: 26px; }
+    .adg-hd-step-num { width: 17px; height: 17px; font-size: 9px; }
+    .adg-hd-save { width: 24px; height: 24px; padding: 0; }
+    .adg-hd-btn { height: 30px; padding: 0 6px; }
+  }
+
+  /* ============ Download PDF Toast Notification ============ */
+  .adg-download-toast {
+    position: fixed;
+    top: 20px;
+    left: 50%;
+    transform: translate(-50%, -24px) scale(0.96);
+    opacity: 0;
+    pointer-events: none;
+    z-index: 10000;
+    display: flex;
+    align-items: center;
+    gap: 12px;
+    padding: 10px 14px 10px 12px;
+    background: var(--color-surface, #ffffff);
+    border: 1px solid var(--color-hairline, #e2e8f0);
+    border-radius: 12px;
+    box-shadow: 0 10px 25px -5px rgba(0, 0, 0, 0.08), 0 8px 10px -6px rgba(0, 0, 0, 0.04);
+    transition: transform 0.28s cubic-bezier(0.16, 1, 0.3, 1), opacity 0.22s ease;
+    max-width: 420px;
+    width: calc(100vw - 32px);
+    box-sizing: border-box;
+  }
+  @media (min-width: 480px) {
+    .adg-download-toast {
+      width: auto;
+      min-width: 330px;
+      max-width: 440px;
+    }
+  }
+  .adg-download-toast.adg-toast-visible {
+    opacity: 1;
+    pointer-events: auto;
+    transform: translate(-50%, 0) scale(1);
+  }
+  .adg-toast-icon-wrap {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    width: 34px;
+    height: 34px;
+    border-radius: 9px;
+    background: #eff6ff;
+    color: #2563eb;
+    flex-shrink: 0;
+    transition: background 0.2s ease, color 0.2s ease;
+  }
+  .adg-toast-icon-wrap.is-preparing {
+    background: #eff6ff;
+    color: #2563eb;
+  }
+  .adg-toast-icon-wrap.is-error {
+    background: #fef2f2;
+    color: #dc2626;
+  }
+  .adg-toast-body {
+    flex: 1;
+    min-width: 0;
+  }
+  .adg-toast-title {
+    font-size: 13.5px;
+    font-weight: 600;
+    color: var(--color-ink, #0f172a);
+    line-height: 1.25;
+  }
+  .adg-toast-msg {
+    font-size: 12px;
+    color: var(--color-ink-muted, #64748b);
+    margin-top: 2px;
+    line-height: 1.35;
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+  }
+  .adg-toast-close {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    width: 24px;
+    height: 24px;
+    border-radius: 6px;
+    border: none;
+    background: transparent;
+    color: var(--color-mute, #94a3b8);
+    cursor: pointer;
+    flex-shrink: 0;
+    margin-left: 4px;
+    transition: color 0.15s ease, background 0.15s ease;
+  }
+  .adg-toast-close:hover {
+    color: var(--color-ink, #475569);
+    background: var(--color-canvas-soft, #f1f5f9);
+  }
+  :root[data-theme="dark"] .adg-download-toast {
+    background: #1e293b;
+    border-color: #334155;
+    box-shadow: 0 10px 25px -5px rgba(0, 0, 0, 0.35);
+  }
+  :root[data-theme="dark"] .adg-toast-icon-wrap {
+    background: rgba(37, 99, 235, 0.2);
+    color: #60a5fa;
+  }
+  :root[data-theme="dark"] .adg-toast-icon-wrap.is-error {
+    background: rgba(220, 38, 38, 0.2);
+    color: #f87171;
+  }
+  :root[data-theme="dark"] .adg-toast-title {
+    color: #f1f5f9;
+  }
+  :root[data-theme="dark"] .adg-toast-msg {
+    color: #94a3b8;
+  }
+  :root[data-theme="dark"] .adg-toast-close:hover {
+    color: #e2e8f0;
+    background: #334155;
+  }
+  .is-download-busy {
+    opacity: 0.7 !important;
+    pointer-events: none !important;
+    cursor: wait !important;
+  }
+</style>
+
+<header class:list={["adg-hd", sticky && "is-sticky", className]} data-adg-hd data-adg-step={step}>
+  <div class="adg-hd-row">
+    {
+      backId ? (
+        <button id={backId} type="button" class="adg-hd-btn" title={backLabel}>
+          <svg xmlns="http://www.w3.org/2000/svg" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><line x1="19" y1="12" x2="5" y2="12"/><polyline points="12 19 5 12 12 5"/></svg>
+          <span class="adg-hd-btn-label">{backLabel}</span>
+        </button>
+      ) : backHref ? (
+        <a href={backHref} class="adg-hd-btn" title={backLabel}>
+          <svg xmlns="http://www.w3.org/2000/svg" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><line x1="19" y1="12" x2="5" y2="12"/><polyline points="12 19 5 12 12 5"/></svg>
+          <span class="adg-hd-btn-label">{backLabel}</span>
+        </a>
+      ) : null
+    }
+
+    <a class="adg-hd-brand" href="/smart-document-studio/" title="Smart Document Studio">
+      <span class="adg-hd-logo" aria-hidden="true">
+        <svg xmlns="http://www.w3.org/2000/svg" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"/><polyline points="14 2 14 8 20 8"/><line x1="16" y1="13" x2="8" y2="13"/><line x1="16" y1="17" x2="8" y2="17"/></svg>
+      </span>
+      <span class="adg-hd-brand-name hidden sm:inline">Smart Document Studio</span>
+      <span class="adg-hd-brand-name sm:hidden">Document Studio</span>
+    </a>
+
+    <nav class="adg-hd-steps" aria-label="Document workflow">
+      {
+        STEPS.map((s) => (
+          <a
+            class="adg-hd-step"
+            data-adg-step-link={s.key}
+            href={s.href}
+            aria-current={isActive(s.key) ? "step" : undefined}
+            aria-disabled={gated(s.key) ? "true" : undefined}
+            tabindex={gated(s.key) ? -1 : undefined}
+          >
+            <span class="adg-hd-step-num" aria-hidden="true">{s.n}</span>
+            <span class="adg-hd-step-label">{s.label}</span>
+          </a>
+        ))
+      }
+    </nav>
+
+    <span class="adg-hd-spacer"></span>
+
+    <span class="adg-hd-doc">
+      <svg xmlns="http://www.w3.org/2000/svg" width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 19.5A2.5 2.5 0 0 1 6.5 17H20"/><path d="M6.5 2H20v20H6.5A2.5 2.5 0 0 1 4 19.5v-15A2.5 2.5 0 0 1 6.5 2z"/></svg>
+      <span class="adg-hd-title" id={titleId} data-adg-title title={title}>{title}</span>
+    </span>
+
+    <button
+      id="adg-hd-save-btn"
+      type="button"
+      class="adg-hd-save"
+      data-adg-save
+      data-state="none"
+      role="status"
+      aria-live="polite"
+      title="Save document changes (Ctrl+S)"
+    >
+      <span class="adg-hd-save-dot" aria-hidden="true"></span>
+      <span class="adg-hd-save-text" data-adg-save-text>No document</span>
+    </button>
+
+    <button
+      id="adg-cmd-palette-btn"
+      type="button"
+      class="adg-hd-cmd-btn"
+      title="Open Command Palette (Ctrl+K)"
+      aria-label="Command palette"
+    >
+      <svg xmlns="http://www.w3.org/2000/svg" width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><circle cx="11" cy="11" r="8"/><line x1="21" y1="21" x2="16.65" y2="16.65"/></svg>
+      <span class="adg-hd-cmd-label">Commands</span>
+      <kbd class="adg-kbd">Ctrl+K</kbd>
+    </button>
+
+    {
+      metaId && (
+        <span class="adg-hd-meta" id={metaId} data-adg-meta />
+      )
+    }
+
+    <slot name="actions" />
+  </div>
+
+  <slot name="tools" />
+</header>
+
+<!-- Command Palette Modal -->
+<div id="adg-cmd-palette" class="adg-cmd-modal hidden" role="dialog" aria-modal="true" aria-label="Command Palette">
+  <div class="adg-cmd-backdrop" id="adg-cmd-backdrop"></div>
+  <div class="adg-cmd-card">
+    <div class="adg-cmd-search-wrap">
+      <svg xmlns="http://www.w3.org/2000/svg" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.3" stroke-linecap="round" stroke-linejoin="round" class="adg-cmd-search-icon"><circle cx="11" cy="11" r="8"/><line x1="21" y1="21" x2="16.65" y2="16.65"/></svg>
+      <input id="adg-cmd-input" type="text" class="adg-cmd-input" placeholder="Type a command or search… (e.g. preset, zoom, export, grid)" autocomplete="off" spellcheck="false" />
+      <span class="adg-kbd">ESC</span>
+    </div>
+    <div id="adg-cmd-list" class="adg-cmd-list" role="listbox"></div>
+    <div class="adg-cmd-footer">
+      <div class="adg-cmd-footer-hints">
+        <span><kbd class="adg-kbd">↑</kbd> <kbd class="adg-kbd">↓</kbd> Navigate</span>
+        <span><kbd class="adg-kbd">↵</kbd> Select</span>
+        <span><kbd class="adg-kbd">ESC</kbd> Close</span>
+      </div>
+      <button id="adg-cmd-shortcuts-link" type="button" class="adg-cmd-footer-link">Shortcuts (?)</button>
+    </div>
+  </div>
+</div>
+
+<!-- Shortcuts Guide Modal -->
+<div id="adg-shortcuts-modal" class="adg-cmd-modal hidden" role="dialog" aria-modal="true" aria-label="Keyboard Shortcuts">
+  <div class="adg-cmd-backdrop" id="adg-shortcuts-backdrop"></div>
+  <div class="adg-shortcuts-card">
+    <div class="adg-shortcuts-head">
+      <div class="flex items-center gap-2">
+        <svg xmlns="http://www.w3.org/2000/svg" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.3" stroke-linecap="round" stroke-linejoin="round" class="text-link"><rect x="2" y="4" width="20" height="16" rx="2"/><line x1="6" y1="8" x2="6" y2="8"/><line x1="10" y1="8" x2="10" y2="8"/><line x1="14" y1="8" x2="14" y2="8"/><line x1="18" y1="8" x2="18" y2="8"/><line x1="6" y1="12" x2="6" y2="12"/><line x1="18" y1="12" x2="18" y2="12"/><line x1="8" y1="16" x2="16" y2="16"/></svg>
+        <h3 class="text-sm font-bold text-ink">Keyboard Shortcuts</h3>
+      </div>
+      <button id="adg-shortcuts-close" type="button" class="adg-ed-presets-close-btn" aria-label="Close shortcuts">✕</button>
+    </div>
+    <div class="adg-shortcuts-grid">
+      <div class="adg-shortcuts-group">
+        <div class="adg-shortcuts-group-title">Navigation & General</div>
+        <div class="adg-shortcut-row"><span class="adg-shortcut-label">Command Palette</span><kbd class="adg-kbd">Ctrl+K</kbd></div>
+        <div class="adg-shortcut-row"><span class="adg-shortcut-label">Save Document</span><kbd class="adg-kbd">Ctrl+S</kbd></div>
+        <div class="adg-shortcut-row"><span class="adg-shortcut-label">Keyboard Shortcuts</span><kbd class="adg-kbd">?</kbd> or <kbd class="adg-kbd">Ctrl+/</kbd></div>
+        <div class="adg-shortcut-row"><span class="adg-shortcut-label">Find in Document</span><kbd class="adg-kbd">Ctrl+F</kbd></div>
+        <div class="adg-shortcut-row"><span class="adg-shortcut-label">Close Modal / Esc</span><kbd class="adg-kbd">Escape</kbd></div>
+      </div>
+      <div class="adg-shortcuts-group">
+        <div class="adg-shortcuts-group-title">Editor Formatting</div>
+        <div class="adg-shortcut-row"><span class="adg-shortcut-label">Bold Text</span><kbd class="adg-kbd">Ctrl+B</kbd></div>
+        <div class="adg-shortcut-row"><span class="adg-shortcut-label">Italic Text</span><kbd class="adg-kbd">Ctrl+I</kbd></div>
+        <div class="adg-shortcut-row"><span class="adg-shortcut-label">Underline Text</span><kbd class="adg-kbd">Ctrl+U</kbd></div>
+        <div class="adg-shortcut-row"><span class="adg-shortcut-label">Undo Change</span><kbd class="adg-kbd">Ctrl+Z</kbd></div>
+        <div class="adg-shortcut-row"><span class="adg-shortcut-label">Redo Change</span><kbd class="adg-kbd">Ctrl+Y</kbd></div>
+      </div>
+      <div class="adg-shortcuts-group">
+        <div class="adg-shortcuts-group-title">Workspace Reading</div>
+        <div class="adg-shortcut-row"><span class="adg-shortcut-label">Next / Prev Page</span><kbd class="adg-kbd">→</kbd> / <kbd class="adg-kbd">←</kbd></div>
+        <div class="adg-shortcut-row"><span class="adg-shortcut-label">Page Scroll</span><kbd class="adg-kbd">PageUp / Down</kbd></div>
+        <div class="adg-shortcut-row"><span class="adg-shortcut-label">Toggle Focus Mode</span><kbd class="adg-kbd">F</kbd> or <kbd class="adg-kbd">F10</kbd></div>
+        <div class="adg-shortcut-row"><span class="adg-shortcut-label">Toggle Page Grid</span><kbd class="adg-kbd">G</kbd></div>
+        <div class="adg-shortcut-row"><span class="adg-shortcut-label">Fit Page to Width</span><kbd class="adg-kbd">W</kbd></div>
+      </div>
+      <div class="adg-shortcuts-group">
+        <div class="adg-shortcuts-group-title">Zoom & View</div>
+        <div class="adg-shortcut-row"><span class="adg-shortcut-label">Zoom In</span><kbd class="adg-kbd">+</kbd> or <kbd class="adg-kbd">Ctrl++</kbd></div>
+        <div class="adg-shortcut-row"><span class="adg-shortcut-label">Zoom Out</span><kbd class="adg-kbd">-</kbd> or <kbd class="adg-kbd">Ctrl+-</kbd></div>
+        <div class="adg-shortcut-row"><span class="adg-shortcut-label">Reset Zoom (100%)</span><kbd class="adg-kbd">0</kbd> or <kbd class="adg-kbd">Ctrl+0</kbd></div>
+        <div class="adg-shortcut-row"><span class="adg-shortcut-label">Toggle Sidebar</span><kbd class="adg-kbd">Ctrl+\</kbd></div>
+      </div>
+    </div>
+  </div>
+</div>
+
+<!-- PDF Download Toast Notification -->
+<div
+  id="adg-download-toast"
+  class="adg-download-toast"
+  role="status"
+  aria-live="polite"
+  aria-atomic="true"
+>
+  <div class="adg-toast-icon-wrap" id="adg-download-toast-icon" aria-hidden="true">
+    <svg xmlns="http://www.w3.org/2000/svg" width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"></path><polyline points="7 10 12 15 17 10"></polyline><line x1="12" y1="15" x2="12" y2="3"></line></svg>
+  </div>
+  <div class="adg-toast-body">
+    <div class="adg-toast-title" id="adg-download-toast-title">PDF download started</div>
+    <div class="adg-toast-msg" id="adg-download-toast-msg">Your document is downloading.</div>
+  </div>
+  <button type="button" class="adg-toast-close" id="adg-download-toast-close" aria-label="Dismiss notification" title="Dismiss">
+    <svg xmlns="http://www.w3.org/2000/svg" width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><line x1="18" y1="6" x2="6" y2="18"></line><line x1="6" y1="6" x2="18" y2="18"></line></svg>
+  </button>
+</div>

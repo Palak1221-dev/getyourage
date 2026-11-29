@@ -1,3 +1,839 @@
+# Session Summary (Nov 23, 2026) — Tooltails Smart Document Studio: Application-Wide Mobile Responsiveness
+
+### What We Did
+Completed a comprehensive, application-wide mobile responsiveness improvement across the entire Tooltails Smart Document Studio (`/smart-document-studio/`, `/smart-document-studio/workspace/`, `/smart-document-studio/editor/`). The interface is now fully responsive, touch-friendly, and accessible on mobile phones (320px–767px), tablets (768px–1023px), laptops (1024px–1439px), and desktop viewports (1440px+) while strictly preserving desktop layouts, IDs, client-side parsing, document storage (`adg-workspace-doc-v1`), and PDF export workflows.
+
+1. **Shared Document Header (`src/components/ai-document/DocHeader.astro`)**
+   - **Compact Mobile Row**: Added media queries for `<= 768px` and `<= 480px` to prevent header wrapping on narrow 320px displays.
+   - **Horizontal Touch Scrolling Toolbar**: Converted `.adg-hd-tools` into a single-row touch-scrollable strip (`overflow-x: auto; flex-wrap: nowrap; -webkit-overflow-scrolling: touch; scrollbar-width: none;`).
+   - **Mobile-Adaptive Modals & Overlays**: Clamped command palette modal (`.adg-cmd-modal`), keyboard shortcuts card (`.adg-shortcuts-card`), and toast notification (`.adg-download-toast`) to fit within viewport widths with safe margins.
+   - **Safe-Area Insets**: Added `env(safe-area-inset-top)` and `env(safe-area-inset-bottom)` support.
+
+2. **Stage 1: Generate Page (`src/pages/smart-document-studio.astro`, `src/scripts/ai-document-generator.ts`)**
+   - **Global Horizontal Overflow Protection**: Added `body { overflow-x: hidden; }` and container constraints to eliminate horizontal page sway across mobile viewports.
+   - **Preset Selector Horizontal Carousel**: Enabled touch-scrollable preset pills on `<= 640px` with minimum touch targets (105px min-width).
+   - **Responsive Sticky Action Bar**: Clamped sticky action bar with `env(safe-area-inset-bottom)` padding; expanded CTAs (`#adg-preview-btn`, `#adg-generate`) to `flex-1 sm:flex-initial` for easy thumb activation.
+   - **Live Preview Modal**: Enhanced `fitModalToPage()` with viewport-adaptive padding (16px on mobile vs 40px on desktop) and responsive PDF controls bar with horizontal scrolling.
+
+3. **Stage 2: Workspace Page (`src/pages/smart-document-studio/workspace.astro`, `src/scripts/ai-document-workspace.ts`)**
+   - **Slide-Over Outline Drawer**: Transformed the desktop sidebar into an accessible slide-over drawer on `<= 768px` with touch backdrop (`#adg-ws-sidebar-backdrop`).
+   - **Auto-Dismiss on Navigation**: Tapping a document heading or thumbnail auto-dismisses the drawer on mobile screens.
+   - **Canvas Auto-Fit & Dynamic Scaling**: Lowered min zoom clamp from `0.5` to `0.25` in `fitWsToWidth()`, allowing full A4 document pages to fit without horizontal overflow down to 320px. Added resize listener with debounced auto-fitting.
+   - **Responsive Floating Dock**: Compacted dock buttons and icons on screens `< 480px` with safe-area spacing.
+
+4. **Stage 3: Editor Page (`src/pages/smart-document-studio/editor.astro`, `src/scripts/ai-document-editor.ts`)**
+   - **Mobile Sidebar Drawer & Toggle**: Added `#adg-ed-sidebar-toggle` in header actions, slide-over drawer positioning, close button (`#adg-ed-sidebar-close`), and backdrop overlay (`#adg-ed-sidebar-backdrop`).
+   - **Dynamic Canvas Auto-Fit**: Implemented `fitEdToWidth()` with `Math.max(0.25, ...)` zoom scaling to cleanly render editable pages on small screens.
+   - **Clamped Contextual Toolbars**: Clamped table toolbar (`.adg-ed-tablebar`), image toolbar, and context menu to `max-width: calc(100vw - 16px)` with touch scrolling so they never overflow viewports.
+   - **Modal Viewport Clamping**: TOC settings modal, Format Presets modal, Page Numbering modal, and Page Setup dialog all constrained to `max-width: calc(100vw - 24px)` with scrollable tab panels.
+
+5. **Automated Verification & E2E Testing (`scripts/test-mobile-responsiveness.cjs`)**
+   - Built a comprehensive Playwright test suite (`npm run test:mobile`) evaluating:
+     - 6 breakpoints: 320px (iPhone SE), 375px (iPhone mini), 414px (Plus/Max), 768px (iPad portrait), 1024px (iPad landscape/laptop), 1440px (desktop).
+     - Confirms zero horizontal overflow (`scrollWidth <= innerWidth`) across all 3 studio stages and all 6 breakpoints.
+     - Confirms drawer panel slide-over behavior, toggle buttons, backdrop click dismissal, and navigation auto-close.
+     - Confirms modal sizing, contextual table toolbar clamping, and touch target accessibility.
+     - Confirms 0 unhandled console errors across all stages.
+
+### Files Modified / Created
+- `src/components/ai-document/DocHeader.astro` — Responsive toolbar, mobile header row, and modal styling.
+- `src/pages/smart-document-studio.astro` — Overflow constraints, preset carousel, and action bar padding.
+- `src/scripts/ai-document-generator.ts` — Viewport-adaptive modal padding.
+- `src/pages/smart-document-studio/workspace.astro` — Outline drawer markup, backdrop overlay, and dock styling.
+- `src/scripts/ai-document-workspace.ts` — Auto-fit canvas scaling down to 0.25, drawer toggle, and auto-dismiss.
+- `src/pages/smart-document-studio/editor.astro` — Sidebar drawer, backdrop, close button, contextual toolbar clamping.
+- `src/scripts/ai-document-editor.ts` — Auto-fit canvas scaling, editor drawer toggles, and resize listener.
+- `scripts/test-mobile-responsiveness.cjs` — 65-test Playwright mobile suite.
+- `package.json` — Added `test:mobile` script.
+- `AGENTS.md` — This summary.
+
+### Verification
+- `npm run test:mobile`: **65/65 passed** (Zero horizontal overflow across 320px, 375px, 414px, 768px, 1024px, 1440px on Generate, Workspace, and Editor stages; drawer interactions, backdrop taps, modals, contextual toolbars, 0 console errors).
+- `npm run test:pdf`: **34/34 passed** (Direct binary PDF download, no print dialog, no new tabs, toast notifications).
+- `npm run test:generate`: **48/48 passed**.
+- `npm run test:route`: **All route checks passed**.
+- `npm run test:toc`: **37/37 passed**.
+- `npm run test:table`: **16/16 passed**.
+- `npm test`: **40/40 scoring**, **132/132 planner-engine**.
+- `npm run build`: prebuild passed, server built cleanly with **0 errors** (51.67s).
+
+# Session Summary (Nov 22, 2026) — Tooltails Smart Document Studio: Direct PDF Download (No Print Dialog / No New Tab)
+
+### What We Did
+Fixed the **Download PDF** behavior across Tooltails Smart Document Studio (`/smart-document-studio/`, `/smart-document-studio/workspace/`, `/smart-document-studio/editor/`). Replaced the print-based export invocation with a pure direct client-side binary PDF download. Clicking **Download PDF** now downloads the generated PDF file directly, never opens the Chrome Print dialog, never opens a new tab or window, keeps the user inside the studio, and preserves high-fidelity document styling, tables, lists, quotes, cover pages, and running headers/footers.
+
+1. **Root Cause Analysis**
+   - **Root Cause**: The Download PDF buttons previously invoked `buildPrintWindow`, which called `window.open("", "_blank")` and `printWindow.print()`. This popped up a blank browser window and triggered Chrome's native Print dialog, forcing the user through the browser print UI.
+   - **Resolution**: Removed all `buildPrintWindow` and `window.print()` invocations from the Download PDF workflow. Replaced with direct browser Blob downloads via `URL.createObjectURL(blob)` and invisible anchor download triggers, with safe immediate URL revocation.
+
+2. **Direct High-Fidelity PDF Generation** (`src/scripts/pdf-download-manager.ts`)
+   - Enhanced `createDocumentPdfData` to generate pure PDF 1.4 binary data matching the document model:
+     - **Paper Size & Margins**: Respects `a4` (`595.28` x `841.89` pt) and `letter` (`612` x `792` pt), plus narrow/normal/wide margins.
+     - **Typography & Font Pairing**: Type 1 fonts (`/Helvetica`, `/Times-Roman`, `/Courier`) matching `academic`, `classic`, `modern`, `minimal`, and `professional` presets.
+     - **Table Rendering**: Full vector grid lines, cell padding, shaded header backgrounds (`0.94 0.96 0.98 rg`), bold column headers, and multi-line cell wrapping.
+     - **Cover Pages**: Decorative accent bar, prominent title (24pt bold), subtitle (13.5pt italic), author, date, and proper page break.
+     - **Smart Table of Contents**: Section title, level indentations, dotted leader lines, and page numbers.
+     - **Running Headers & Footers**: Muted running header on top with hairline separator line (respecting `differentFirstPage`), running footer at bottom, and running page numbering (`Page X of Y`).
+     - **Lists & Quotes**: Hanging indents for bullet and numbered lists, and vertical accent bar for blockquotes.
+
+3. **User Experience & Feedback Preserved** (`src/scripts/pdf-download-manager.ts`, `src/components/ai-document/DocHeader.astro`)
+   - Non-intrusive toast notification:
+     - **Title**: `PDF download started`
+     - **Message**: `Your document is downloading.`
+     - Download icon with subtle brand-blue background accent.
+   - Auto-dismisses after 4 seconds; instant manual dismiss button (`✕`).
+   - Rapid repeated click debounce (1200ms lock) preventing duplicate downloads during generation.
+   - Preparing state indicator (`Preparing PDF...`) for perceived latency.
+   - Graceful error toasts without intrusive browser `alert()` dialogs.
+
+4. **Updated All Studio Stages**
+   - **Stage 1 (Generator)**: [ai-document-generator.ts](file:///C:/wordcounter.com/src/scripts/ai-document-generator.ts) — Modal download (`#adg-modal-download`) and direct download (`#adg-download-pdf`). Updated button titles to "Download PDF".
+   - **Stage 2 (Workspace)**: [ai-document-workspace.ts](file:///C:/wordcounter.com/src/scripts/ai-document-workspace.ts) — Header download (`#adg-ws-download`) and preview overlay download (`#adg-ws-pdf-download`).
+   - **Stage 3 (Editor)**: [ai-document-editor.ts](file:///C:/wordcounter.com/src/scripts/ai-document-editor.ts) — Header download (`#adg-ed-download`) and preview overlay download (`#adg-ed-pdf-download`).
+
+5. **Automated Verification**
+   - Enhanced E2E test suite `scripts/test-download-pdf-feedback.cjs` (`npm run test:pdf`):
+     - Confirms 0 calls to `window.print()` across Workspace, Editor, and Generator.
+     - Confirms 0 new browser tabs or windows created (`context.pages().length === 1`).
+     - Confirms downloaded `.pdf` file contains valid binary bytes and `%PDF-1.4` header.
+     - Confirms toast notification content, auto-dismissal, manual close, and error states.
+     - Confirms rapid repeated clicks are debounced to 1 download.
+     - Confirms 0 console errors.
+
+### Files Modified
+- `src/scripts/pdf-download-manager.ts` — Enhanced binary PDF generator with table grids, TOC, headers, footers, and direct file download without print window.
+- `src/scripts/ai-document-workspace.ts` — Removed `onBuildPrint` invocation from workspace download buttons.
+- `src/scripts/ai-document-editor.ts` — Removed `onBuildPrint` invocation from editor download buttons.
+- `src/scripts/ai-document-generator.ts` — Removed `onBuildPrint` invocation from generator and modal download buttons.
+- `src/pages/smart-document-studio.astro`, `src/pages/smart-document-studio/workspace.astro`, `src/pages/smart-document-studio/editor.astro` — Cleaned button titles to "Download PDF".
+- `scripts/test-download-pdf-feedback.cjs` — Verified direct download, zero print calls, zero new tabs, and 34/34 checks passed.
+- `AGENTS.md` — This summary.
+
+### Verification
+- `npm run test:pdf`: **34/34 passed** (Zero `window.print()` calls, zero new tabs/windows, user stays in studio, valid `.pdf` binary, toast title/msg/icon, auto-dismiss, manual close, rapid click debounce, error handling, 0 console errors).
+- `npm run test:generate`: **48/48 passed**.
+- `npm run test:route`: **All route checks passed**.
+- `npm run test:toc`: **37/37 passed**.
+- `npm run test:table`: **16/16 passed**.
+- `npm test`: **40/40 scoring**, **132/132 planner-engine**.
+- `npm run build`: prebuild passed, server built cleanly with **0 errors** (53.05s).
+
+# Session Summary (Nov 22, 2026) — Tooltails Smart Document Studio: Enhanced Download PDF Experience & Toast Feedback
+
+### What We Did
+Improved the **Download PDF** experience across Tooltails Smart Document Studio (`/smart-document-studio/`, `/smart-document-studio/workspace/`, `/smart-document-studio/editor/`). Users now receive clear, immediate, and accessible visual feedback confirming that PDF download has started, accidental duplicate downloads from rapid repeated clicks are prevented, direct browser file downloads are triggered, and existing print export formatting is 100% preserved.
+
+1. **Polished Feedback Toast Notification** (`src/components/ai-document/DocHeader.astro`, `src/scripts/pdf-download-manager.ts`)
+   - Non-intrusive toast notification positioned cleanly near the top of the screen (`#adg-download-toast`).
+   - Strict adherence to requested content:
+     - **Title**: `PDF download started`
+     - **Message**: `Your document is downloading.`
+     - SVG download icon displayed with subtle brand-blue background accent.
+   - Accessible markup with `role="status"`, `aria-live="polite"`, and `aria-atomic="true"`.
+   - Automatic dismissal after 4 seconds with smooth entry and exit transitions.
+   - Accessible manual dismiss button (`#adg-download-toast-close`) for instant dismissal without obstructing document editing.
+   - Fully responsive design on both mobile viewports and desktop displays, with full support for light and dark themes.
+
+2. **Rapid Duplicate Click Debounce & Preparing State** (`src/scripts/pdf-download-manager.ts`)
+   - Prevents duplicate downloads when users rapidly click or double-click the Download PDF button.
+   - Applies `aria-busy="true"` and `.is-download-busy` class to the triggering button during execution.
+   - Displays a dynamic preparing state (`Preparing PDF... / Compiling document layout.`) if document layout assembly takes perceptible time.
+
+3. **Direct PDF File Download Pipeline & Preserved Print Window** (`src/scripts/pdf-download-manager.ts`, `src/scripts/ai-document-generator.ts`)
+   - Implemented a zero-dependency, standards-compliant PDF 1.4 binary generator (`createDocumentPdfData`) producing valid `.pdf` binary Blobs with cover pages, headings, paragraphs, lists, tables, and page numbers.
+   - Triggers native browser file download with cleaned document title filenames (`${docTitle}.pdf`).
+   - Seamlessly preserves and invokes the existing `buildPrintWindow` export pipeline, maintaining Chromium print-to-PDF fidelity and user print setups.
+   - Updated `buildPrintWindow` document `<title>` to `${escapeHtml(docTitle)}` so that Chromium print-to-PDF uses the document title as its default filename.
+
+4. **Error Handling Without Browser Alert Dialogs** (`src/scripts/pdf-download-manager.ts`)
+   - Handled error states (e.g. empty or invalid document models) with a dedicated error toast state (`PDF download failed`).
+   - Completely avoided disruptive browser `alert()` or blocking native dialogs.
+
+5. **Wired Across All Three Studio Stages**
+   - **Stage 1 (Generator)**: Live Preview Modal download (`#adg-modal-download`) and Generator download (`#adg-download-pdf`) in `src/scripts/ai-document-generator.ts`.
+   - **Stage 2 (Workspace)**: Workspace header download (`#adg-ws-download`) and PDF overlay download (`#adg-ws-pdf-download`) in `src/scripts/ai-document-workspace.ts`.
+   - **Stage 3 (Editor)**: Editor header download (`#adg-ed-download`) and PDF overlay download (`#adg-ed-pdf-download`) in `src/scripts/ai-document-editor.ts`.
+
+6. **Comprehensive Automated Verification**
+   - Created E2E test suite `scripts/test-download-pdf-feedback.cjs` (`npm run test:pdf`):
+     - Validates browser download events and verifies downloaded `.pdf` files contain valid binary bytes.
+     - Confirms toast appears with required Title: `PDF download started`, Message: `Your document is downloading.`, and download icon.
+     - Confirms automatic dismissal after 4 seconds.
+     - Confirms manual close button immediately hides the notification.
+     - Confirms rapid repeated clicks are debounced to 1 download.
+     - Confirms download and toast feedback across Workspace, Editor, and Generator Preview Modal.
+     - Confirms error toast appears on missing/invalid document without triggering `alert()`.
+     - Confirms 0 unhandled console errors across all stages.
+
+### Files Modified / Created
+- `src/scripts/pdf-download-manager.ts` — New download manager module handling toast notifications, download execution, debouncing, and direct binary PDF downloads.
+- `src/components/ai-document/DocHeader.astro` — Added global toast markup (`#adg-download-toast`) and responsive styling.
+- `src/scripts/ai-document-workspace.ts` — Integrated `executeDownloadPdf` for workspace download triggers.
+- `src/scripts/ai-document-editor.ts` — Integrated `executeDownloadPdf` for editor download triggers.
+- `src/scripts/ai-document-generator.ts` — Integrated `executeDownloadPdf` for generator and preview modal download triggers; cleaned `<title>`.
+- `scripts/test-download-pdf-feedback.cjs` — Comprehensive E2E Playwright test suite (26/26 checks passed).
+- `package.json` — Added `test:pdf` test runner script.
+- `AGENTS.md` — This summary.
+
+### Verification
+- `npm run test:pdf`: **26/26 passed** (Workspace download, valid `.pdf` extension & bytes, toast title/message/icon, auto-dismissal, manual close, duplicate click debounce, Editor download, Generator preview modal download, error toast, zero `alert()` dialogs, 0 console errors).
+- `npm run test:generate`: **48/48 passed**.
+- `npm run test:route`: **All route checks passed**.
+- `npm run test:toc`: **37/37 passed**.
+- `npm run test:table`: **16/16 passed**.
+- `npm test`: **40/40 scoring**, **132/132 planner-engine**.
+- `npm run build`: prebuild passed, server built cleanly with **0 errors** (54.06s).
+
+# Session Summary (Nov 17, 2026) — Public URL Route Migration: Smart Document Studio (/smart-document-studio/)
+
+### What We Did
+Migrated the public URL routes for **Smart Document Studio** from `/ai-document-generator/` to `/smart-document-studio/` across all three workflow stages (Generate, Workspace, Editor) while maintaining permanent 301 backward compatibility redirects for existing bookmarks, links, and search indexes. Preserved all client-side deterministic parsing, element toggles, storage keys (`adg-workspace-doc-v1`), and PDF export capabilities.
+
+1. **New URL Route Structure Created**
+   - **Stage 1 (Generate)**: `src/pages/smart-document-studio.astro` (`/smart-document-studio/`)
+   - **Stage 2 (Workspace)**: `src/pages/smart-document-studio/workspace.astro` (`/smart-document-studio/workspace/`)
+   - **Stage 3 (Editor)**: `src/pages/smart-document-studio/editor.astro` (`/smart-document-studio/editor/`)
+
+2. **Permanent 301 Backward Compatibility Redirects**
+   - **Server-Side Astro Stubs**:
+     - `src/pages/ai-document-generator.astro` -> `return Astro.redirect('/smart-document-studio/', 301);`
+     - `src/pages/ai-document-generator/workspace.astro` -> `return Astro.redirect('/smart-document-studio/workspace/', 301);`
+     - `src/pages/ai-document-generator/editor.astro` -> `return Astro.redirect('/smart-document-studio/editor/', 301);`
+   - **Astro Config (`astro.config.mjs`)**: Added `redirects` mapping for `/ai-document-generator`, `/ai-document-generator/workspace`, and `/ai-document-generator/editor`.
+   - **Vercel Edge Configuration (`vercel.json`)**: Added permanent 301 redirects for `/ai-document-generator` and `/ai-document-generator/:path*` to `/smart-document-studio/` and `/smart-document-studio/:path*`.
+
+3. **SEO & Metadata Canonical URLs**
+   - `src/pages/smart-document-studio.astro`: Updated `BreadcrumbList` schema item to `https://tooltails.com/smart-document-studio/` and `WebApplication` schema `url` to `https://tooltails.com/smart-document-studio/`.
+   - `astro.config.mjs`: Updated `sitemap.filter` to exclude noindex routes `/smart-document-studio/editor` and `/smart-document-studio/workspace`.
+
+4. **Internal Navigation & Client Scripts Updated**
+   - `src/pages/index.astro`: Tool card href updated to `/smart-document-studio/`.
+   - `src/components/ui/Header.astro`: Tool dropdown navigation link updated to `/smart-document-studio/`.
+   - `src/components/ui/Footer.astro`: Product footer link updated to `/smart-document-studio/`.
+   - `src/components/ai-document/DocHeader.astro`: Updated `STEPS` workflow navigation array and header brand logo anchor to `/smart-document-studio/`, `/smart-document-studio/workspace/`, and `/smart-document-studio/editor/`.
+   - `src/scripts/adg-doc-header.ts`: Command palette navigation runs updated to `/smart-document-studio/*`.
+   - `src/scripts/ai-document-generator.ts`: Transitions to Workspace (`/smart-document-studio/workspace/`) and Editor (`/smart-document-studio/editor/`) updated.
+   - `src/scripts/ai-document-workspace.ts`: Back buttons (`/smart-document-studio/`) and Edit button (`/smart-document-studio/editor/`) updated.
+   - `src/scripts/ai-document-editor.ts`: Back navigation (`/smart-document-studio/workspace/`) updated.
+
+5. **Test Suites & Verification**
+   - Created dedicated route test suite `scripts/test-route-migration.cjs` (`npm run test:route`) validating:
+     - HTTP 301 status and Location headers on legacy URLs.
+     - HTTP 200 OK status on new `/smart-document-studio/*` routes.
+     - Browser automatic redirection following legacy URLs.
+     - Schema URLs, header step links, brand link, homepage card, header/footer links, and 0 console errors.
+   - Updated E2E Playwright test scripts in `scripts/` to target `/smart-document-studio/*`.
+
+### Files Modified
+- `src/pages/smart-document-studio.astro` — New canonical Stage 1 Generate page.
+- `src/pages/smart-document-studio/workspace.astro` — New canonical Stage 2 Workspace page.
+- `src/pages/smart-document-studio/editor.astro` — New canonical Stage 3 Editor page.
+- `src/pages/ai-document-generator.astro` — Permanent 301 redirect to `/smart-document-studio/`.
+- `src/pages/ai-document-generator/workspace.astro` — Permanent 301 redirect to `/smart-document-studio/workspace/`.
+- `src/pages/ai-document-generator/editor.astro` — Permanent 301 redirect to `/smart-document-studio/editor/`.
+- `astro.config.mjs` — Configured Astro redirects and sitemap filter for new routes.
+- `vercel.json` — Edge-level 301 redirects for `/ai-document-generator*`.
+- `src/pages/index.astro` — Homepage tool card link.
+- `src/components/ui/Header.astro` — Main header navigation link.
+- `src/components/ui/Footer.astro` — Footer tool link.
+- `src/components/ai-document/DocHeader.astro` — Workflow steps navigation links and brand logo href.
+- `src/scripts/adg-doc-header.ts` — Command palette navigation destinations.
+- `src/scripts/ai-document-generator.ts` — Client-side redirect transitions.
+- `src/scripts/ai-document-workspace.ts` — Client-side redirect transitions.
+- `src/scripts/ai-document-editor.ts` — Client-side redirect transitions.
+- `scripts/test-route-migration.cjs` — Dedicated route migration & redirect test suite.
+- `package.json` — Added `test:route` script.
+- `scripts/*.cjs` — Updated E2E test suites to test new route paths.
+- `AGENTS.md` — This summary.
+
+### Verification
+- `npm run test:route`: **All route migration checks passed** (HTTP 301 redirects, HTTP 200 OK, browser redirection, schema URLs, step links, 0 console errors).
+- `npm run test:generate`: **48/48 passed** (smooth workspace transition to `/smart-document-studio/workspace/`).
+- `npm run test:toc`: **37/37 passed**.
+- `npm run test:table`: **16/16 passed**.
+- `npm run test:toolbar`: **27/27 passed**.
+- `npm run test:fonts`: **30/30 passed**.
+- `npm run test:pagenum`: **33/33 passed**.
+- `npm run test:typography`: **55/55 passed**.
+- `npm run test:enter`: **19/19 passed**.
+- `npm test`: **40/40 scoring**, **132/132 planner-engine**.
+- `npm run build`: prebuild passed, server built cleanly with **0 errors** (1m 11s).
+
+# Session Summary (Nov 16, 2026) — Product Rebranding: Tooltails Smart Document Studio
+
+### What We Did
+Consistently rebranded the entire product experience from **Smart Document Generator** to **Smart Document Studio** across the homepage, site navigation, footer, the three core stages (Generate, Workspace, Editor), browser page titles, OpenGraph metadata, JSON-LD schemas, empty states, and documentation, while strictly maintaining Tooltails as the parent brand, preserving all existing routes, URLs, component IDs, deterministic text parsing, storage synchronization, and PDF print pipelines.
+
+1. **New Brand Identity Applied**
+   - **Product Name**: `Smart Document Studio`
+   - **Tagline**: `Create. Structure. Edit. Perfect.`
+   - **Description**: `Transform raw text and uploaded documents into professionally structured, beautifully formatted and fully editable documents.`
+
+2. **Homepage & Global Navigation Branding**
+   - `src/pages/index.astro`: Updated tool card title to `Smart Document Studio` and description to the official new brand description.
+   - `src/components/ui/Header.astro`: Updated tools navigation link to `Smart Document Studio`.
+   - `src/components/ui/Footer.astro`: Updated product footer link to `Smart Document Studio`.
+
+3. **Stage 1: Generate Page** (`src/pages/ai-document-generator.astro`)
+   - Browser Title: `Smart Document Studio — Create. Structure. Edit. Perfect.`
+   - Subtitle / Tagline: Updated to `Create. Structure. Edit. Perfect.`
+   - JSON-LD Schemas: Updated `BreadcrumbList` item and `WebApplication` schema names to `Smart Document Studio` with the new description.
+   - FAQ: Updated questions and answers to refer to `Smart Document Studio`.
+   - Editorial Description: Updated section intro to `Smart Document Studio recognizes structure in your text...`.
+
+4. **Stage 2: Workspace Page** (`src/pages/ai-document-generator/workspace.astro`)
+   - Browser Title: `Document Workspace – Smart Document Studio | Tooltails`
+   - Header Back Button: Changed back label from `Generator` to `Studio` (`backLabel="Studio"`).
+   - Empty State: Updated heading & description to refer to `Smart Document Studio` and changed action button to `Go to Studio`.
+
+5. **Stage 3: Editor Page** (`src/pages/ai-document-generator/editor.astro`)
+   - Browser Title: `Document Editor – Smart Document Studio | Tooltails`
+   - Empty State: Updated description to `Create a document first in Smart Document Studio...` and button label to `Go to Studio`.
+
+6. **Shared App Header & Command Palette** (`src/components/ai-document/DocHeader.astro`, `src/scripts/adg-doc-header.ts`)
+   - Header Brand Link: Updated title attribute to `Smart Document Studio` and responsive brand label (`Smart Document Studio` on desktop, `Document Studio` on compact mobile).
+   - Command Palette: Updated navigation command title to `Go to Document Studio (Step 1)` and added studio keyword aliases.
+
+7. **Documentation & Content** (`src/content/blog/how-to-format-raw-text-for-pdf.md`, `astro.config.mjs`, `src/lib/*`)
+   - Updated blog post references from `Tooltails Smart Document Generator` to `Tooltails Smart Document Studio`.
+   - Updated internal library comments and sitemap filter comments.
+
+### Files Modified
+- `src/pages/index.astro` — Homepage tool card title and description.
+- `src/components/ui/Header.astro` — Header tool dropdown label.
+- `src/components/ui/Footer.astro` — Footer tools link.
+- `src/components/ai-document/DocHeader.astro` — Shared header brand title and responsive label.
+- `src/scripts/adg-doc-header.ts` — Command palette navigation title and keywords.
+- `src/pages/ai-document-generator.astro` — Page title, metadata schemas, tagline, FAQ, and editorial description.
+- `src/pages/ai-document-generator/workspace.astro` — Page title, back button label (`Studio`), empty state text, and button (`Go to Studio`).
+- `src/pages/ai-document-generator/editor.astro` — Page title, empty state text, and button (`Go to Studio`).
+- `src/content/blog/how-to-format-raw-text-for-pdf.md` — Blog post brand references.
+- `astro.config.mjs` — Sitemap exclusion comment.
+- `src/lib/document-health.ts`, `src/lib/document-schema.ts`, `src/lib/duplicate-detector.ts`, `src/lib/file-text-extract.ts`, `src/lib/text-cleaner.ts` — Library comments.
+- `src/scripts/ai-document-editor.ts`, `src/scripts/ai-document-workspace.ts` — Script header comments.
+- `scripts/test-doc-fonts.cjs`, `scripts/test-table-editing.cjs`, `scripts/test-toc-advanced.cjs` — Test suite descriptions.
+- `AGENTS.md` — This summary.
+
+### Verification
+- `npm run test:generate`: **48/48 passed**.
+- `npm run test:toc`: **37/37 passed**.
+- `npm run test:table`: **16/16 passed**.
+- `npm run test:toolbar`: **27/27 passed**.
+- `npm run test:fonts`: **30/30 passed**.
+- `npm run test:pagenum`: **33/33 passed**.
+- `npm run test:typography`: **55/55 passed**.
+- `npm run test:enter`: **19/19 passed**.
+- `npm test`: **40/40 scoring**, **132/132 planner-engine**.
+- `npm run build`: prebuild passed, server built cleanly with **0 errors** (1m 24s).
+- **Branding Consistency Check**: `git grep --no-index -i "Smart Document Generator" src/` returned **0 occurrences**.
+
+# Session Summary (Nov 15, 2026) — Smart Document Studio: Generate Page UI Simplification & Optimization
+
+### What We Did
+Simplified and optimized the Smart Document Studio Generate page (`/ai-document-generator/`) to maximize vertical and horizontal screen real estate for the Document Composer, expanding desktop viewport height occupancy to **83.5%** (far exceeding the 65–70% target) while strictly preserving all existing IDs, client-side deterministic parsing, element toggles, storage synchronization, live PDF previews, and workspace transitions.
+
+1. **Maximized Document Composer Real Estate** (`src/pages/ai-document-generator.astro`)
+   - Removed the bulky numbered section header ("1 Content Input") and its redundant side description.
+   - Reduced the hero section down to a compact single-line title and subtitle banner.
+   - Widened the composer container to `max-w-7xl` and expanded the textarea `#adg-input` to `min-height: 520px; height: calc(68vh - 100px); max-height: 80vh;` with vertical resize capability.
+   - Streamlined composer padding (`16px 20px` mobile, `20px 24px` desktop) and inner spacing.
+
+2. **Integrated Mode Switcher into Composer Header** (`src/pages/ai-document-generator.astro`)
+   - Cleanly unified **Paste Text** (`#adg-mode-paste`) and **Upload PDF/Word** (`#adg-mode-upload`) into a sleek 25px segmented control inside the composer title bar (`.adg-composer-bar`).
+   - Integrated the upload dropzone panel (`#adg-upload-panel`) directly within the composer body, keeping mode switching self-contained without shifting document layout.
+   - Maintained composer clear action (`#adg-clear`) and responsive wrapping.
+
+3. **Compact Footer & Live Statistics** (`src/pages/ai-document-generator.astro`)
+   - Consolidated live word count (`#adg-stat-words`) and character count (`#adg-stat-chars`) into a clean single-line footer (`.adg-composer-foot`).
+   - Retained clean formatting action (`#adg-clean`), undo clean formatting (`#adg-clean-undo`), status message (`#adg-clean-status`), and compact markdown syntax hint tags (`#adg-syntax-hints`).
+
+4. **Streamlined Format Preset Selector** (`src/pages/ai-document-generator.astro`)
+   - Replaced large vertical preset cards with a compact horizontal selector bar (`#adg-preset-cards-group`) featuring 38px preset pills (Academic, Professional, Minimal, Classic, Modern).
+   - Preserved active check badges (`.adg-preset-check`), active indicator hint (`#adg-active-preset-hint`), and the "View All Styles" trigger (`#adg-view-all-styles-btn`).
+   - Retained full two-way synchronization with the style comparison modal (`#adg-styles-modal`) and advanced settings dropdown (`#adg-style`).
+
+5. **Collapsible Document Settings** (`src/pages/ai-document-generator.astro`)
+   - Re-architected Document Settings into an accordion panel (`<details id="adg-doc-settings-details">`) that is closed by default, saving ~280px of vertical space.
+   - Encapsulated Document Type (`#adg-doc-type` with `#adg-detect-wrap`), Paper Size (`#adg-setup-size`), and all 6 Document Elements (`#adg-opt-cover` through `#adg-opt-quotes`).
+   - Kept secondary settings (Output Language and Template Style) within the nested Advanced Settings collapsible panel (`#adg-advanced-settings-details`).
+
+6. **Compact Sticky Action Bar & Mobile Responsiveness** (`src/pages/ai-document-generator.astro`)
+   - Slimmed the sticky bottom action bar (`.adg-sticky-actionbar`) to `8px 16px` padding.
+   - Maintained visual hierarchy: prominent primary blue CTA **Generate Document** (`#adg-generate`) and secondary clean CTA **Preview PDF** (`#adg-preview-btn`).
+   - Ensured mobile responsiveness with flexible wrapping and touch-friendly targets without sacrificing composer space.
+
+### Files Modified
+- `src/pages/ai-document-generator.astro` — Streamlined hero banner, composer header mode switcher, enlarged textarea (83.5% viewport height), compact format presets, collapsible document settings, and slim sticky bar.
+- `scripts/test-generate-page-redesign.cjs` — Updated E2E Playwright test suite to verify default-collapsed settings, modal interactions, and desktop viewport height occupancy (48/48 checks passed).
+- `AGENTS.md` — This summary.
+
+### Verification
+- `npm run test:generate`: **48/48 passed** (Content input tabs, live word/char counters, clean text & undo, 83.5% desktop viewport height utilization, 5 format preset pills, active indicator, View All Styles modal, collapsible Document Settings closed by default, 6 element toggle cards, collapsible advanced settings, sticky bottom bar, primary/secondary CTA hierarchy, live PDF preview modal, workspace navigation, mobile responsive scaling, 0 console errors).
+- `npm run test:toc`: **37/37 passed**.
+- `npm run test:table`: **16/16 passed**.
+- `npm run test:toolbar`: **27/27 passed**.
+- `npm run test:fonts`: **30/30 passed**.
+- `npm run test:pagenum`: **33/33 passed**.
+- `npm run test:typography`: **55/55 passed**.
+- `npm run test:enter`: **19/19 passed**.
+- `npm test`: **40/40 scoring**, **132/132 planner-engine**.
+- `npm run build`: prebuild passed, server built cleanly with **0 errors** (1m 2s).
+
+# Session Summary (Nov 15, 2026) — Smart Document Studio: Generate Page Redesign
+
+### What We Did
+Redesigned the Generate page (`/ai-document-generator/`) into a premium, clean, four-section document-creation interface following the established blue, white, and light-grey brand palette while strictly preserving all existing IDs, client-side deterministic parsing, element toggles, storage synchronization, live PDF previews, and workspace transitions.
+
+1. **Section 1: Content Input** (`src/pages/ai-document-generator.astro`)
+   - Upgraded the document composer card (`.adg-composer`) with modern paper elevation, refined focus ring, generous padding (`24px 28px`), and balanced typography line height (`1.85`).
+   - Cleanly separated **Paste Text** and **Upload PDF/Word** modes using an accessible tab switcher (`#adg-mode-paste`, `#adg-mode-upload`).
+   - Retained live word count (`#adg-stat-words`) and character count (`#adg-stat-chars`) in the composer footer.
+   - Preserved document clear action (`#adg-clear`), clean formatting button (`#adg-clean`), undo clean formatting (`#adg-clean-undo`), and markdown syntax hint tags.
+
+2. **Section 2: Document Design** (`src/pages/ai-document-generator.astro`, `src/scripts/ai-document-generator.ts`)
+   - Created large, readable format preset cards (`.adg-preset-card`, 5 total: Academic, Professional, Minimal, Classic, Modern) with typography specs and miniature sheet previews (`.adg-mini-sheet`).
+   - Added clear active state indicators with blue borders, subtle background tint, and check badges (`.adg-preset-check`).
+   - Added active preset indicator hint (`#adg-active-preset-hint`).
+   - Added "View All Styles" button (`#adg-view-all-styles-btn`) opening a full comparison modal (`#adg-styles-modal`) detailing typography pairings, margins, descriptions, and one-click preset selection.
+   - Ensured two-way synchronization between visual preset cards, advanced settings dropdown (`#adg-style`), and comparison modal.
+
+3. **Section 3: Document Configuration** (`src/pages/ai-document-generator.astro`)
+   - Organized core settings into a clean 2-column grid: Document Type (`#adg-doc-type` with AI confidence badge `#adg-detect-wrap`) and Paper Size (`#adg-setup-size`).
+   - Re-architected the 6 Document Elements (Cover Page, Table of Contents, Auto Headings, Smart Lists, Formatted Tables, Styled Blockquotes) into modern toggle cards (`.adg-toggle-card`) with custom checkbox styling and active blue states.
+   - Moved secondary configurations (Output Language and Template Style synchronization) into a tidy collapsible panel (`#adg-advanced-settings-details`).
+
+4. **Section 4: Generation Actions & Sticky Action Bar** (`src/pages/ai-document-generator.astro`)
+   - Designed a glassmorphism sticky bottom bar (`.adg-sticky-actionbar`) providing permanent desktop and mobile access to primary actions.
+   - Created clear visual hierarchy: **Generate Document** (`#adg-generate`) as the prominent primary blue CTA and **Preview PDF** (`#adg-preview-btn`) as a clean secondary CTA.
+   - Retained loading spinner overlay (`#adg-loading`), error banners (`#adg-error`), and live PDF modal preview (`#adg-preview-modal`).
+
+### Files Modified
+- `src/pages/ai-document-generator.astro` — Redesigned 4-section layout, enhanced composer styling, larger preset cards, styles comparison modal, toggle cards, and sticky action bar.
+- `src/scripts/ai-document-generator.ts` — Implemented styles modal state (`openStylesModal()`, `closeStylesModal()`), preset application, and escape key listener.
+- `scripts/test-generate-page-redesign.cjs` — Comprehensive E2E Playwright test suite (42/42 checks passed).
+- `package.json` — Added `test:generate` script.
+- `AGENTS.md` — This summary.
+
+### Verification
+- `npm run test:generate`: **42/42 passed** (Content input tabs, live word/char counters, clean text & undo, 5 large preset cards, active indicator, View All Styles modal, document configuration grid, 6 element toggle cards, collapsible advanced settings, sticky bottom bar, primary/secondary CTA hierarchy, live PDF preview modal, workspace navigation, 0 console errors).
+- `npm run test:toc`: **37/37 passed**.
+- `npm run test:table`: **16/16 passed**.
+- `npm run test:toolbar`: **27/27 passed**.
+- `npm run test:fonts`: **30/30 passed**.
+- `npm run test:pagenum`: **33/33 passed**.
+- `npm run test:typography`: **55/55 passed**.
+- `npm run test:enter`: **19/19 passed**.
+- `npm test`: **40/40 scoring**, **132/132 planner-engine**.
+- `npm run build`: prebuild passed, server built cleanly with **0 errors** (1m 10s).
+
+# Session Summary (Nov 15, 2026) — Smart Document Generator: Advanced Editable Smart Table of Contents
+
+### What We Did
+Upgraded the Table of Contents in the Smart Document Generator into a fully editable, intelligent, and automatically synchronized document component across the document schema, pagination engine, editor canvas, modal typesetter, formatting inspector, Workspace, and PDF export pipeline.
+
+1. **Editable TOC & Title Overrides** (`src/scripts/ai-document-editor.ts`, `src/scripts/ai-document-generator.ts`, `src/lib/document-schema.ts`)
+   - **Inline Canvas Editing**: Users can click directly on any TOC title on the canvas (`.adg-toc-label`) to edit its displayed wording.
+   - **Source Heading Separation**: Editing a TOC entry sets `entry.customTitle` and does NOT mutate or corrupt the original source heading text in `doc.sections[i].content`.
+   - **Preserved Overrides**: Manual title overrides are preserved during document reflow, pagination updates, and heading synchronization.
+   - **Reset Override Action**: Each overridden entry displays a subtle blue "Edited" badge (`.adg-toc-badge-override`) and a reset button (`↺`, `.adg-toc-item-reset-btn`) on the canvas and in the modal to restore the original heading text with one click.
+
+2. **Smart Heading Synchronization** (`src/scripts/ai-document-generator.ts`, `src/scripts/ai-document-editor.ts`)
+   - Non-overridden TOC entries automatically synchronize with edits made to source headings in the document body.
+   - Dynamic page number recalculation: Accurately reflects each heading's page from the pagination engine without hardcoding or naive approximations.
+   - Added, deleted, or reordered headings are automatically updated with stable entry IDs (`data-toc-entry-id`).
+   - Entries deeper than `maxLevel` (H1, H2, H3) are filtered out cleanly while preserving any configured metadata.
+   - Synchronization status is live-reported in the Inspector ("Synchronized with X headings at HH:MM").
+
+3. **Manual Entries & Custom Hierarchy** (`src/pages/ai-document-generator/editor.astro`, `src/scripts/ai-document-editor.ts`)
+   - Added support for arbitrary manual entries (e.g. "Preface", "Executive Summary", "Appendix A", "Glossary") with customizable title, level (H1/H2/H3), and target page number.
+   - Manual entries display a distinct "Manual" badge (`.adg-toc-badge-manual`) on the canvas (hidden in PDF prints).
+   - Entries can be reordered up/down, renamed, or deleted within the TOC settings modal.
+
+4. **TOC Settings Modal & Typesetting Customization** (`src/pages/ai-document-generator/editor.astro`, `src/scripts/ai-document-editor.ts`)
+   - Two-tab modal interface:
+     - **Styles & Typesetting Tab (`#adg-toc-tab-styles`)**: Style presets (Academic Classic, Modern, Minimal, Professional, Book Style), Tabular leader styles (`dots`, `dashes`, `line` solid, `none`), Vertical density (`compact`, `normal`, `relaxed`), and toggles for hierarchical numbering and page numbers.
+     - **Entries & Hierarchy Tab (`#adg-toc-tab-entries`)**: Live entry count badge, interactive entries list with manual override flags, inline title editing, level badges, target page indicators, move up/down controls, delete buttons, "Add Manual Entry" button, and "Reset All to Headings" action.
+   - Live preview box (`#adg-toc-modal-preview-box`) immediately reflects style, leader, density, and entry modifications.
+
+5. **Interactive Navigation & Highlighting** (`src/scripts/ai-document-editor.ts`, `src/scripts/ai-document-workspace.ts`)
+   - Clicking TOC entries in both the Editor canvas and the Workspace viewer smoothly scrolls to the exact heading with a temporary highlight glow (`.adg-toc-highlight`).
+   - Manual entries smoothly scroll to their designated target page.
+
+6. **Inspector Integration, Undo/Redo & Export Pipeline** (`src/scripts/ai-document-editor.ts`, `src/scripts/ai-document-generator.ts`)
+   - Format Inspector TOC card displays active style preset, hierarchy level, leader style, vertical density, entry count (with manual and custom override count), and sync status with direct "Configure…" and "Sync" action triggers.
+   - Full Undo (`Ctrl+Z`) and Redo (`Ctrl+Y`) support for all TOC edits, manual entry additions, removals, reorderings, and typesetting changes.
+   - Clean PDF export: Editing badges, reset buttons, and handles are cleanly omitted from `@media print` and PDF previews.
+
+### Files Modified
+- `src/lib/document-schema.ts` — Added `TocDensity`, `TocEntry`, updated `TocOptions` & `ResolvedTocOptions` with `entries`, `density`, `autoSync`, `lastSyncStatus`, and updated `normalizeTocOptions()`.
+- `src/scripts/ai-document-generator.ts` — Added minimal preset CSS, density classes, canvas badges/reset buttons, `syncTocEntries()`, updated `buildTOCBlocks()` and `buildEditorTOCBlocks()`, and updated `paginateCache` cache signature.
+- `src/pages/ai-document-generator/editor.astro` — Added modal markup for Styles & Typesetting tab, Entries & Hierarchy tab, density buttons, entries manager, and modal live preview.
+- `src/scripts/ai-document-editor.ts` — Modal state, entries list rendering, live modal preview, direct canvas `.adg-toc-label` editing, `syncEditsFromDOM()`, caret preservation with TOC support, reset override button click handler, heading jump navigation, and Inspector card updates.
+- `src/scripts/ai-document-workspace.ts` — Updated TOC click handler for smooth scrolling, `.adg-toc-highlight`, and manual page navigation.
+- `scripts/test-toc-advanced.cjs` — Comprehensive E2E Playwright test suite (37/37 checks passed).
+- `package.json` — Added `test:toc` script.
+- `AGENTS.md` — This summary.
+
+### Verification
+- `npm run test:toc`: **37/37 passed** (Initial render, page numbers, title override, source heading separation, heading edit sync, reset button restore, modal typesetting tab, modal entries tab, manual entry, maxLevel filtering, inspector card, canvas jump navigation & highlight, undo/redo, localStorage persistence, PDF preview cleanliness, workspace navigation, 0 console errors).
+- `npm run test:table`: **16/16 passed**.
+- `npm run test:toolbar`: **27/27 passed**.
+- `npm run test:fonts`: **30/30 passed**.
+- `npm run test:pagenum`: **33/33 passed**.
+- `npm run test:typography`: **55/55 passed**.
+- `npm run test:enter`: **19/19 passed**.
+- `npm test`: **40/40 scoring**, **132/132 planner-engine**.
+- `npm run build`: prebuild passed, server built cleanly with **0 errors** (1m 13s).
+
+# Session Summary (Nov 11, 2026) — Smart Document Generator: Complete Table Editing & Deletion System
+
+### What We Did
+Fixed the missing table deletion functionality and upgraded table editing into a complete, professional word-processor table management suite across the document schema, pagination engine, editor canvas, contextual floating tablebar, right-click context menu, and Chromium PDF print pipeline.
+
+1. **Delete Table Functionality & Document Lifecycle** (`src/scripts/ai-document-editor.ts`, `src/scripts/ai-document-generator.ts`)
+   - **Root Cause Fixed**: Previously tables could be inserted, but had no deletion action in the DOM or UI.
+   - Added multiple accessible ways to delete tables:
+     - **Contextual Table Toolbar**: Prominent red danger button `#adg-tbl-del-table` ("Delete Table").
+     - **Right-Click Context Menu**: Table action item `[data-menu-action="del-table"]` ("Delete Table").
+     - **Canvas Quick Action Pill**: Hovering or focusing a table reveals an anchored `.adg-table-quick-actions` pill with a one-click Delete Table action.
+     - **Format Inspector Sidebar**: Dedicated table inspector card with a prominent "Delete Table" button.
+   - **Model Removal**: Cleanly splices the table section from `doc.sections`, hides toolbars and menus, re-renders canvas, thumbnails, outline, word count, and saves to localStorage.
+   - **Focus & Surrounding Content**: Preserves surrounding blocks and smoothly focuses the adjacent block.
+   - **Undo / Redo Support**: All table operations (including deletion, row/column addition and deletion, styling, merging, and splitting) push history snapshots supporting seamless Undo (`Ctrl+Z`) and Redo (`Ctrl+Y`).
+
+2. **Contextual Floating Table Toolbar** (`src/pages/ai-document-generator/editor.astro`, `src/scripts/ai-document-editor.ts`)
+   - Floating dark toolbar (`#adg-ed-tablebar`) appears automatically whenever caret or cursor enters any table cell, and hides when focus leaves.
+   - Includes controls:
+     - Row controls: Add Row Above, Add Row Below, Delete Row.
+     - Column controls: Add Column Left, Add Column Right, Delete Column.
+     - Cell Text Alignment: Left, Center, Right (`#adg-tbl-align-left`, `#adg-tbl-align-center`, `#adg-tbl-align-right`).
+     - Cell Shading / Background Color: Slate Grey, Light Blue, Light Amber, Light Green, Light Purple (`#adg-tbl-cell-bg`).
+     - Table Border Styles: Clean (horizontal rules only), Grid (full borders), None (borderless) (`#adg-tbl-border-style`).
+     - Cell Merging: Merge Cells (`#adg-tbl-merge-cells`) and Split Cells (`#adg-tbl-split-cell`).
+     - Delete Table button (`#adg-tbl-del-table`).
+   - Mousedown prevention on buttons preserves active cell focus during formatting interactions.
+
+3. **Right-Click Table Context Menu** (`src/pages/ai-document-generator/editor.astro`, `src/scripts/ai-document-editor.ts`)
+   - Added `#adg-ed-table-context-menu` triggered on `contextmenu` inside any table cell.
+   - Includes quick actions: Insert Row Above/Below, Delete Row, Insert Column Left/Right, Delete Column, Cell Alignments, Merge/Split, and Delete Table.
+   - Closes seamlessly on Escape or click outside.
+
+4. **Column Resizing & Rich Inline Formatting** (`src/scripts/ai-document-editor.ts`, `src/scripts/ai-document-generator.ts`)
+   - Added draggable column resize handles (`.adg-col-resize-handle`) on header cells with live mouse-drag resizing updating column percentage widths (`colWidths`).
+   - Enhanced `syncEditsFromDOM` to strip resize handles during extraction and preserve inline rich formatting in table headers and cells (`richHeaders`, `richRows`).
+
+5. **Multi-Page Pagination & PDF Export Pipeline** (`src/scripts/ai-document-generator.ts`)
+   - Preserved table border classes and `<colgroup>` width distributions across page-split chunks (`splitLongTable`).
+   - Hidden `.adg-col-resize-handle` and `.adg-table-quick-actions` in `@media print` and PDF preview modal.
+
+### Files Modified
+- `src/lib/document-schema.ts` — Enhanced `DocSection` table properties (`richHeaders`, `richRows`, `colWidths`, `alignments`, `borders`, `cellAligns`, `cellBgs`, `cellProps`) and updated `normalizeSections()`.
+- `src/scripts/ai-document-generator.ts` — Added table border styles, resize handles, quick delete pill, colgroups, and PDF print formatting.
+- `src/pages/ai-document-generator/editor.astro` — Added markup and styles for `#adg-ed-tablebar` and `#adg-ed-table-context-menu`; adjusted inserter-line pointer-events.
+- `src/scripts/ai-document-editor.ts` — Implemented `deleteTable()`, row/column operations, cell formatting, merging/splitting, contextual toolbar positioning, right-click menu, column drag resizing, and global undo/redo deduplication.
+- `scripts/test-table-editing.cjs` — Comprehensive E2E Playwright test suite (16/16 checks passed).
+- `package.json` — Added `test:table` script.
+- `AGENTS.md` — This summary.
+
+### Verification
+- `npm run test:table`: **16/16 passed** (Initial render, toolbar visibility/hiding, Delete Table button, add/delete rows, add/delete columns, cell alignment, background shading, border style switching, right-click context menu, table insertion, canvas quick delete, toolbar delete, Ctrl+Z undo restoration, Ctrl+Y redo, reload persistence, PDF preview, 0 console errors).
+- `npm run test:toolbar`: **27/27 passed**.
+- `npm run test:fonts`: **30/30 passed**.
+- `npm run test:pagenum`: **33/33 passed**.
+- `npm run test:typography`: **55/55 passed**.
+- `npm run test:enter`: **19/19 passed**.
+- `npm test`: **40/40 scoring**, **132/132 planner-engine**.
+- `npm run build`: prebuild passed, server built cleanly with **0 errors** (1m 7s).
+
+# Session Summary (Nov 10, 2026) — Smart Document Generator: Editor Toolbar & Sidebar Layout Refinement
+
+### What We Did
+Refined the Smart Document Generator Editor toolbar, document layout controls, and sidebar structure to eliminate clutter and provide clear logical grouping between text formatting and document layout.
+
+1. **Top Header & Inspector Separation** (`src/pages/ai-document-generator/editor.astro`, `src/scripts/ai-document-editor.ts`)
+   - Completely removed the `#adg-ed-inspector-toggle` button from the top header toolbar.
+   - Retained and polished the left vertical sidebar tabs: **Pages** (`#adg-ed-tab-pages`), **Outline** (`#adg-ed-tab-outline`), and **Inspector** (`#adg-ed-tab-inspector`).
+   - Cleaned up event listeners and ensured smooth tab switching without ID collisions or broken references.
+
+2. **Logical Toolbar Grouping & Separation of Controls** (`src/pages/ai-document-generator/editor.astro`)
+   - Separated **Text Formatting Controls** from **Document Layout Controls**:
+     - **History**: Undo (`#adg-ed-undo`) & Redo (`#adg-ed-redo`).
+     - **Character & Font Formatting**: Searchable Font Dropdown (`#adg-ed-font-family-btn`), Size (`#adg-ed-font-size`), Weight (`#adg-ed-font-weight`), Bold, Italic, Underline, Strikethrough, Color, Highlight, and Clear Formatting.
+     - **Paragraph & Block Formatting**: Semantic Headings (H1, H2, H3, ¶), Bullet List, Numbered List, Block Type Select (`#adg-ed-block`), Alignments (Left, Center, Right, Justify), Outdent, Indent, Line Height, Tracking, and Paragraph Spacing.
+     - **Insert Elements**: Content elements only (Paragraph, Table, Image).
+     - **Document Layout Toolbar**: Logical grouping containing Header & Footer (`#adg-ed-hf-btn`), Page Numbers (`#adg-ed-pn-settings-btn`), Cover (`#adg-ed-toggle-cover`), TOC (`#adg-ed-toggle-toc` + settings), and Page Break (`#adg-ed-insert-pagebreak`).
+     - **Page Setup & Design**: Page Size (`#adg-ed-page-size`), Margins (`#adg-ed-page-margins`), Style (`#adg-ed-doc-style`), Presets (`#adg-ed-presets-btn`), Typography (`#adg-ed-typography-btn`), and Find (`#adg-ed-find-toggle`).
+     - **Zoom Controls**: Zoom Out, Percentage indicator, Zoom In.
+
+3. **Prominent Page Numbers & Header/Footer Toolbar Controls** (`src/pages/ai-document-generator/editor.astro`, `src/scripts/ai-document-editor.ts`, `src/lib/document-schema.ts`)
+   - Added prominent `#adg-ed-pn-settings-btn` with icon and clear label "Page Numbers".
+   - Added dedicated `#adg-ed-hf-btn` ("Header & Footer") alongside Page Numbers:
+     - Clicking `#adg-ed-hf-btn` switches sidebar to Inspector, smoothly scrolls to and highlights the Headers & Footers card, and focuses the active page's editable header.
+   - Enhanced the dedicated Page Numbers modal (`#adg-ed-pn-modal`):
+     - 6-Position Anchor buttons (Top-Left, Top-Center, Top-Right, Bottom-Left, Bottom-Center, Bottom-Right).
+     - Numbering Range (From page / To page).
+     - Starting Number (`#adg-pn-start-num` with `startNumber` support in schema and `computePageNumbering`).
+     - Roman Numerals support (`lower-roman` and `upper-roman`).
+     - Hide First Page checkbox (`#adg-pn-hide-first`).
+     - "Page X of Y" total formatting checkbox (`#adg-pn-show-total`).
+     - Odd / Even position alternation and per-page exclusions.
+     - Live per-page interactive preview chips.
+
+4. **Testing & Verification** (`scripts/test-editor-toolbar-refine.cjs`)
+   - Added `test:toolbar` in `package.json` covering all 8 requirements.
+   - Verified 27/27 test checks pass with 0 errors.
+
+### Files Modified
+- `src/lib/document-schema.ts` — Added `startNumber` to `PageNumberOptions`, `ResolvedPageNumberOptions`, `DEFAULT_PAGE_NUMBER_OPTIONS`, `normalizePageNumberOptions`, and `computePageNumbering`.
+- `src/pages/ai-document-generator/editor.astro` — Removed top inspector toggle; re-architected toolbar groups; added `#adg-ed-hf-btn`; made `#adg-ed-pn-settings-btn` prominent; added `#adg-pn-start-num` in modal; sidebar tabs labeled Pages, Outline, Inspector.
+- `src/scripts/ai-document-editor.ts` — Wired `#adg-ed-hf-btn` to Inspector Headers & Footers and canvas focus; wired `#adg-pn-start-num` with `readPnDraftFromModal` and `updateEditorPnModalUI`.
+- `scripts/test-editor-toolbar-refine.cjs` — E2E Playwright test suite for toolbar & sidebar refinement (27/27 passed).
+- `package.json` — Added `test:toolbar` script.
+- `AGENTS.md` — This summary.
+
+### Verification
+- `npm run test:toolbar`: **27/27 passed**.
+- `npm run test:fonts`: **30/30 passed**.
+- `npm run test:typography`: **55/55 passed**.
+- `npm run test:pagenum`: **33/33 passed**.
+- `npm run test:enter`: **19/19 passed**.
+- `node scripts/test-smart-studio.cjs`: **28/28 passed**.
+- `npm test`: **40/40 scoring**, **132/132 planner-engine**.
+- `npm run build`: prebuild passed, server built cleanly with **0 errors** (46.75s).
+
+# Session Summary (Nov 10, 2026) — Smart Document Generator: Complete Font & Typography System
+
+### What We Did
+Added a complete, robust Font & Typography system across the document schema, editor toolbar, canvas rendering, pagination engine, Workspace reader, formatting inspector, and Chromium PDF print pipeline.
+
+1. **Schema & Typography Typings** (`src/lib/document-schema.ts`)
+   - Added `SupportedFontFamily`: Arial, Georgia, Times New Roman, Calibri, Roboto, Open Sans, Lato, Verdana, Garamond, and Cambria with complete system + web-safe fallback stacks and Google Fonts stylesheet URLs.
+   - Added `SUPPORTED_FONTS` (10 curated fonts categorized into sans-serif and serif) and `FONT_NAMES`.
+   - Added `FontPairingPreset` with 6 curated design combinations:
+     - Modern Digital (Roboto / Open Sans)
+     - Editorial Elegance (Garamond / Georgia)
+     - Corporate Executive (Calibri / Arial)
+     - Scholarly Formal (Times New Roman / Georgia)
+     - Humanist Friendly (Lato / Open Sans)
+     - Contemporary Hybrid (Cambria / Roboto)
+   - Added `TypographyOptions` interface (`headingFont`, `bodyFont`, `headingWeight`, `scaleRatio`, `baseFontSizePt`, `lineHeightRatio`, `paragraphSpacingPt`, `letterSpacingEm`).
+   - Added `DEFAULT_TYPOGRAPHY_OPTIONS`, `normalizeTypographyOptions()`, and updated `DocMetadata` with `typography?: TypographyOptions`.
+
+2. **Editor Toolbar & Contextual Controls** (`src/pages/ai-document-generator/editor.astro`, `src/scripts/ai-document-editor.ts`)
+   - **Searchable Font Dropdown**: Added searchable `#adg-ed-font-family-dropdown` with search filter, scope selection pills (Document, Headings, Block, Selection), visual font previews in their respective typefaces, Sans/Serif category badges, and Default theme reset option.
+   - **Font Weight Selector**: Added `#adg-ed-font-weight` (Regular 400, Medium 500, Semi-Bold 600, Bold 700, Extra-Bold 800) with direct block and selection application.
+   - **Font Size & Custom Size**: Extended font-size dropdown `#adg-ed-font-size` with a "Custom…" option opening a clean prompt modal allowing any point size (6pt - 72pt).
+   - **Letter Spacing & Paragraph Spacing**: Added tracking selector `#adg-ed-letter-spacing` (Tight, Normal, Wide, Expanded) and paragraph spacing selector `#adg-ed-para-spacing` (Compact, Normal, Relaxed, Spaced).
+   - **Multi-Scope Typography Application**: Fonts can be applied at Selection level (`execCommand('fontName')`), active Block level (`style.fontFamily`), all Headings (`doc.metadata.typography.headingFont`), or Entire Document (`doc.metadata.typography.bodyFont`).
+   - **Reliable Undo/Redo & Autosave**: All typography changes are captured in `pushHistory()`, mirrored into `doc.metadata.typography`, and stored via `saveToStorage()`.
+
+3. **Global Typography Modal & Presets** (`src/pages/ai-document-generator/editor.astro`, `src/scripts/ai-document-editor.ts`)
+   - Added `#adg-ed-typography-btn` in the Editor Design bar and a comprehensive Global Typography modal (`#adg-ed-typography-modal`).
+   - Interactive 6 pairing preset cards with 1-click application.
+   - Live interactive preview box (`#adg-typo-preview-box`) updating instantaneously when switching presets, fonts, heading scales, or vertical rhythm.
+   - Separate Heading and Body font selectors with full support for all 10 typefaces.
+
+4. **Formatting Inspector Sidebar** (`src/scripts/ai-document-editor.ts`)
+   - Added dedicated **Typography & Fonts** card in the Format Inspector showing active heading font, body font, and a direct "Configure Typography…" action opening the modal.
+
+5. **Pagination Engine, Workspace & PDF Print Pipeline** (`src/scripts/ai-document-generator.ts`, `src/pages/ai-document-generator/workspace.astro`)
+   - Added `resolveFontStack(fontName)` and `getDocTypographyVars(doc)`.
+   - Updated `templateCSS` to emit CSS variables (`--adg-font`, `--adg-font-heading`, `--adg-line-height`, `--adg-para-spacing`, `--adg-letter-spacing`) while preserving theme fallback `--adg-template-font` and maintaining strict H1 > H2 heading hierarchy.
+   - Added Google Fonts `<link>` preconnect and stylesheet across editor, workspace, and print window.
+   - Inlined typography CSS variables into pagination measuring harnesses (`getContentMetrics`, `buildDocumentPagesUncached`, `buildEditorPages`) with cache-key invalidation on typography change (`typoKey`).
+   - Extended `buildPrintWindow` with font-ready gating (`printWindow.document.fonts.ready.then(...)`) before initiating print, ensuring zero font pop-in or pagination shifts during Chromium PDF export.
+   - Preserved custom typography when switching between theme styles (Academic, Professional, Minimal, Classic, Modern).
+
+### Files Modified
+- `src/lib/document-schema.ts` — `SupportedFontFamily`, `SUPPORTED_FONTS`, `FONT_PAIRING_PRESETS`, `TypographyOptions`, `normalizeTypographyOptions`.
+- `src/scripts/ai-document-generator.ts` — CSS variables, `templateCSS` font fallbacks, measuring harness typography synchronization, print window font loading and gate.
+- `src/pages/ai-document-generator/editor.astro` — Google Fonts links, searchable font dropdown markup, font weight, letter spacing, paragraph spacing, custom size, typography modal.
+- `src/pages/ai-document-generator/workspace.astro` — Google Fonts preconnect and stylesheet.
+- `src/scripts/ai-document-editor.ts` — Font toolbar listeners, search filter, scope selection, typography modal, inspector card, undo/redo integration, canvas CSS variable injection.
+- `scripts/test-doc-fonts.cjs` — Comprehensive E2E Playwright test suite (30/30 checks).
+- `package.json` — Added `test:fonts` script.
+- `AGENTS.md` — This session summary.
+
+### Verification
+- `npm run test:fonts`: **30/30 passed** (Searchable dropdown, 10 fonts, search filter, scopes, weights, custom size, letter/paragraph spacing, 6 pairing presets, live modal preview, theme switching preservation, inspector card, workspace consistency, reload persistence, zero console errors).
+- `npm run test:typography`: **55/55 passed**.
+- `npm run test:pagenum`: **33/33 passed**.
+- `npm run test:enter`: **19/19 passed**.
+- `node scripts/test-smart-studio.cjs`: **28/28 passed**.
+- `npm test`: **40/40 scoring**, **132/132 planner-engine**.
+- `npm run build`: prebuild **40/40 scoring**, **132/132 planner-engine**; server build **Complete, 0 errors** (47.42s).
+
+# Session Summary (Nov 10, 2026) — Smart Document Generator: Consistent Dark Heading & Typography System
+
+### What We Did
+Fixed faded/grey headings and important document text across the Smart Document Generator Editor, Workspace, live preview and PDF pipeline.
+
+1. **Root cause found with computed styles** — Headings were not suffering from opacity or muted inheritance. The base `.adg-h3` rule hardcoded `color:#374151`, and template presets recolored headings: academic H3 `#374151`, classic H2 `#1e293b` / H3 `#475569`, modern H3 `#1e40af`. Those per-template colors overrode the document heading ink.
+
+2. **Semantic heading ink** — Deepened `--adg-heading` to `#09090b` (project ink). Title, cover title, H1, H2 and H3 now all use the same near-black heading token; hierarchy comes from size, weight and spacing, not from muting lower levels. H1 weight is now 800 in academic/minimal (classic remains 750 above its 700 H2), so H1 is always the heaviest level.
+
+3. **Template overrides preserve style, not muted color** — Removed heading `color` declarations from the academic, classic and modern presets while keeping their italic/weight/letter-spacing/rules. Quote and code blocks now use the dark body token instead of `#374151`/`#334155`, so important content no longer reads like a subtitle. Muted greys remain only for actual metadata, running headers/footers and page numbers.
+
+4. **User formatting preserved** — Inline user colors (e.g. red heading spans, blue body phrases) still win over the semantic heading ink; verified across all five templates.
+
+### Files Modified
+- `src/scripts/ai-document-generator.ts` — heading token and heading/quote/code CSS; removed muted template heading colors; H1 weight hierarchy.
+- `scripts/test-doc-typography.cjs` — new E2E regression suite (all 5 templates + Workspace; heading/body inks, weights, user inline colors, zero console errors).
+- `package.json` — added `test:typography`.
+- `AGENTS.md` — this summary.
+
+### Verification
+- `npm run test:typography`: **55/55 passed**.
+- `npm run test:pagenum`: **33/33 passed**.
+- `test-smart-studio.cjs`: **28/28 passed**.
+- `npm run test:enter`: **19/19 passed**.
+- `npm run build`: prebuild **40/40 scoring**, **132/132 planner-engine**; server build **Complete, 0 errors** (48.65s).
+
+# Session Summary (Nov 10, 2026) — Smart Document Generator: Enter Key Scrolling & Natural Text Editing Fix
+
+### What We Did
+Resolved the unexpected scrolling bug on Enter and upgraded the text-editing experience across the Smart Document Generator Editor.
+
+1. **Root Causes Isolated & Fixed**
+   - **Page-Centering Scroll Jump Removed**: In `focusEditBlock()` and `restoreCaret()`, `page.scrollIntoView({ block: 'center' })` was invoked on `.adg-page` (~1123px tall A4). In typical viewports (~700-800px tall), this forced the vertical center of the page to the viewport center, causing an immediate 200-250px downward scroll jump that threw the active paragraph and caret off-screen. Replaced with `ensureCaretOrElementVisible()` and `editable.focus({ preventScroll: true })`.
+   - **Canvas Height Collapse Lock**: In `renderCanvas()`, `canvas.innerHTML = ''` previously caused `#adg-ed-canvas-wrap` scrollHeight to collapse to 0 before pages were appended, forcing `wrap.scrollTop` down to 0. Added `canvas.style.minHeight = `${canvas.offsetHeight}px`` locking during DOM updates and restored `wrap.scrollTop = prevScrollTop`.
+   - **Empty Block Caret Stabilization**: Added CSS `.adg-ed-canvas [contenteditable]:empty::before` with zero-width space `\200B` and `min-height: 1.4em` so empty paragraphs maintain consistent line-height and place carets accurately without collapsing.
+   - **Intelligent Reflow Gating**: Added `getLayoutSignature()` to compare page-to-block layout mapping before rebuilding canvas DOM during the 500ms debounce. If no block crossed a page boundary, DOM is preserved during active typing, updating only outline, word count, and storage.
+   - **Multi-Fragment Caret Preservation**: Extended `captureCaret()` and `restoreCaret()` to properly compute text offsets across split paragraph fragments (`data-frag`), ensuring carets stay in the correct page fragment when paragraphs span across page boundaries.
+   - **Precise Caret Visibility (`ensureCaretOrElementVisible`)**: Computes caret or element bounds relative to `#adg-ed-canvas-wrap`. If the caret is already comfortably visible, scroll is untouched (0px jump); if it crosses top (50px) or bottom (70px) thresholds, it gently scrolls by the exact delta needed without laggy or competing smooth-scroll animations.
+   - **Natural List Item Enter & Backspace**: Pressing Enter inside a list item (`li.adg-li`) with text splits/creates a new `<li>` directly below and places the cursor at the start. Pressing Enter on an empty list item exits the list to a paragraph. Pressing Backspace on an empty list item cleanly removes it.
+   - **Natural Paragraph Merging on Backspace**: Added `mergeOrDeleteBlockOnBackspace()` to merge the current block into the previous text block at offset 0, accurately placing the caret at the merge boundary.
+
+2. **Files Modified**
+   - `src/pages/ai-document-generator/editor.astro` — `overflow-anchor: auto; scroll-behavior: auto;`, empty contenteditable line-height stabilization.
+   - `src/scripts/ai-document-editor.ts` — `ensureCaretOrElementVisible()`, `placeCursorAtStart()`, `getLayoutSignature()`, `renderCanvas()` height lock & scroll preservation, `restoreCaret()` multi-fragment support, list item Enter/Backspace splitting, and Backspace merging at offset 0.
+   - `scripts/test-enter-scroll-fix.cjs` — Comprehensive E2E Playwright test suite (19/19 checks passed).
+
+3. **Verification**
+   - `node scripts/test-enter-scroll-fix.cjs`: **19/19 passed** (Enter at document top with 0 jump, text typing in new block, Backspace merge, list item split, list exit to paragraph, 25 consecutive Enters overflowing onto Page 2, Page 2 cursor visibility, undo/redo, paste, 500ms reflow stability, 0 JS errors).
+   - `npm run test:pagenum`: **33/33 passed**.
+   - `node scripts/test-smart-studio.cjs`: **28/28 passed**.
+   - `npm test`: **40/40 scoring**, **132/132 planner-engine**.
+   - `npm run build`: **Complete, 0 errors** (Server built in 46.27s).
+
+# Session Summary (Nov 10, 2026) — Smart Document Generator: Advanced Page Numbering System
+
+### What We Did
+Added a complete, presentation-only page-numbering system across the document schema, pagination engine, Editor (toolbar + modal + live preview + Inspector), PDF print pipeline, and Workspace reader.
+
+1. **Schema & Numbering Math** (`src/lib/document-schema.ts`)
+   - Added `PageNumberPosition` (`top-left|top-center|top-right|bottom-left|bottom-center|bottom-right`), `PageNumberFormat` (`arabic|lower-roman|upper-roman|alphabetic`), `PAGE_NUMBER_POSITIONS`, `PAGE_NUMBER_FORMATS`, `PAGE_NUMBER_FORMAT_LABELS`.
+   - Added `PageNumberSection` (label, start, end, format, position, `restart`) and `PageNumberOptions` (`enabled`, position, format, start, end, `hideFirstPage`, `showOfTotal`, `differentOddEven`, `oddPosition`, `evenPosition`, `hiddenPages`, `sections`).
+   - Added `DEFAULT_PAGE_NUMBER_OPTIONS`, `normalizePageNumberOptions()`, `formatPageNumber()`, `toRoman()`, `toAlphabetic()`, `PageNumberEntry`, and `computePageNumbering(pages, frontCount, options)`.
+   - Extended `DocMetadata` with `pageNumbers?: PageNumberOptions` and normalized it in `normalizeMetadata()`.
+   - Numbering is derived from the authoritative rendered page count; hidden pages still advance the counter; `showOfTotal` Y = numbered range length.
+
+2. **Pagination & PDF Rendering** (`src/scripts/ai-document-generator.ts`)
+   - Added `.adg-pagenum` / `.adg-pn-*` CSS to `templateCSS` and the print window (anchored at 5mm so numbers never collide with the 8mm running header/footer).
+   - New helpers `getPageNumbering()` (legacy `headerFooter.showPageNumbers` fallback), `getPageNumberOptions()`, `pageNumberHtml()`.
+   - `renderPagesInto()` now appends the page-number anchor independently of header/footer text, including front-matter pages when a section label applies; footer no longer carries the inline page number.
+   - `buildPrintWindow()` emits matching print numbers; `buildEditorPageShell()` accepts optional page label/position.
+
+3. **Editor UX** (`src/scripts/ai-document-editor.ts`, `src/pages/ai-document-generator/editor.astro`)
+   - New toolbar button `#adg-ed-pn-settings-btn` and full Page Numbers modal: enable, 6-position picker, 4 formats, start/end range, hide first page, Page X of Y, odd/even positions, hidden pages list, add/remove numbered sections with per-section format/position/restart, and a live per-page chip preview.
+   - Canvas (`.adg-pagenum`) and PDF preview render the same numbering; numbering recomputes on every reflow, page add/duplicate/delete, and history restore.
+   - Inspector gained a Page Numbers card with a live summary and "Configure Page Numbers…" action; the legacy Headers & Footers page-number toggle stays bidirectional-synced with `pageNumbers.enabled`.
+   - History cloning deep-copies `pageNumbers` (including `hiddenPages` and `sections`); Escape closes the modal.
+
+4. **Verification**
+   - New `scripts/test-page-numbering.cjs` (wired as `npm run test:pagenum`): **33/33 passed** — defaults, modal preview, formats, Page X of Y, odd/even, hide-first, hidden pages, range end, per-section restart, persistence across reload, PDF preview consistency, workspace consistency, zero console errors.
+   - Regression: `test-smart-studio.cjs` **28/28 passed**.
+   - Unit tests: **40/40 scoring**, **132/132 planner-engine**.
+   - `npm run build`: **Complete, 0 errors**.
+   - Note: `test-editor-text-experience.cjs` still fails its pre-existing "Clear formatting" assertion (unrelated to page numbering; handler untouched).
+
+# Session Summary (Nov 10, 2026) — Tooltails Smart Document Studio: Page Management, Headers & Footers, Inline Inserter & Workspace Intelligence
+
+### What We Did
+Upgraded Tooltails Smart Document Generator into a fluid, modern, reliable **Smart Document Studio** across the document schema, pagination engine, Editor, and Workspace.
+
+1. **Document Schema & Header/Footer State** (`src/lib/document-schema.ts`)
+   - Added `HeaderFooterOptions` interface: `showHeader`, `showFooter`, `headerText`, `headerAlign` (`'left' | 'center' | 'right'`), `footerText`, `showPageNumbers`, and `differentFirstPage`.
+   - Added `DEFAULT_HEADER_FOOTER_OPTIONS` and `normalizeHeaderFooterOptions()`.
+   - Extended `DocMetadata` with `headerFooter?: HeaderFooterOptions` and updated `normalizeMetadata()`.
+
+2. **Pagination & Rendering Pipeline** (`src/scripts/ai-document-generator.ts`)
+   - Updated template CSS for `.adg-header` (supports `left`, `center`, and `right` alignments with subtle styling for unpopulated/first page headers) and `.adg-footer` (`.adg-footer-note` and `.adg-page-num`).
+   - Updated `renderPagesInto()` and `buildPrintWindow()` to render running headers and footers matching on-screen display.
+   - Updated `buildEditorPageShell()` with `HeaderFooterOptions` support.
+
+3. **Editor UX, Page Management & Inline Quick-Inserter** (`src/pages/ai-document-generator/editor.astro`, `src/scripts/ai-document-editor.ts`)
+   - **Direct Header & Footer Editing**: Running header and footer notes rendered directly on body canvas pages with `contenteditable="true"`, syncing seamlessly into `doc.metadata.headerFooter` and persisting on edit/save.
+   - **Canvas & Thumbnail Page Management**:
+     - Added floating `.adg-page-actions` pills on canvas pages for `+ Page`, `Duplicate`, and `Delete`.
+     - Added matching `.adg-ed-thumb-actions` on sidebar thumbnails.
+     - Implemented `addPage()`, `duplicatePage()`, and `deletePage()` with history stack integration (reliable Undo/Redo) and DOM caret restoration.
+   - **Floating Inserter Line & Quick-Picker Popover**:
+     - Hovering between content blocks displays a subtle divider line with a `+` insertion handle.
+     - Clicking opens a 9-item quick-picker (Paragraph, Heading 1/2/3, Bullet List, Numbered List, Quote, Table, Page Break) inserting cleanly at the target index.
+   - **Format Inspector Sidebar**:
+     - Added dedicated **Headers & Footers** card with live toggle switches for running header, footer, page numbers, different first page, and alignment selector (L / C / R).
+   - **Thumbnail Sanitization**: Cloned thumbnail nodes strip `data-header`, `data-footer`, `data-sel`, and `data-path` attributes to prevent ID or selector collisions with the main canvas.
+
+4. **Workspace Intelligence & Reading Experience** (`src/pages/ai-document-generator/workspace.astro`, `src/scripts/ai-document-workspace.ts`)
+   - **Sticky Reading Progress Bar**: Added dynamic `#adg-ws-progress-bar` at the top of the reading container updating smoothly on preview scroll.
+   - **Layout Quality Health**: Added "Layout & Typography Health" card in the Inspect tab showing Words / Page, Words / Para, Structured Headings, and Running H/F status.
+   - Preserved continuous reading, page grid mode, and distraction-free Focus Mode (F10 / Esc).
+
+### Verification
+- **E2E Playwright Tests** (`scripts/test-smart-studio.cjs`): **28/28 checks passed, 0 failed** covering:
+  - Canvas page initialization and running header/footer rendering.
+  - Direct canvas editing of header text syncing to `doc.metadata.headerFooter`.
+  - Add page, duplicate page, and delete page operations on canvas and sidebar thumbnails.
+  - Format Inspector Headers & Footers card toggles and alignment controls.
+  - Inline quick-inserter line and 9-item popover block insertion.
+  - Workspace sticky reading progress bar scroll tracking and "Layout & Typography Health" inspection.
+- **Unit & Scoring Tests**: **40/40 scoring stability/ATS tests passed**, **132/132 planner-engine tests passed**.
+- **Production Build**: `npm run build` succeeded with **0 errors** (Server built in 44.11s).
+
+# Session Summary (Nov 10, 2026) — Smart Document Generator: Upgraded Professional Table of Contents System
+
+### What We Did
+Upgraded the Table of Contents (TOC) system across the Smart Document Generator engine, Editor, Workspace, and PDF pipeline.
+
+1. **Document Schema & Typings** (`src/lib/document-schema.ts`)
+   - Added `TocStylePreset = 'academic' | 'modern' | 'professional' | 'book'`.
+   - Added `TocLeaderStyle = 'dots' | 'dashes' | 'line' | 'none'`.
+   - Added `TocMaxLevel = 1 | 2 | 3`.
+   - Added `TocOptions` interface (`style`, `maxLevel`, `showNumbers`, `showPageNumbers`, `leaderStyle`, `title`).
+   - Added `DEFAULT_TOC_OPTIONS`, `TOC_STYLE_LABELS`, and `normalizeTocOptions()`.
+   - Extended `AiOptions` and `DocMetadata` with `tocOptions?: TocOptions`.
+
+2. **Typeset Presets & Stabilizing Pagination Engine** (`src/scripts/ai-document-generator.ts`)
+   - Implemented 4 professionally typeset TOC presets:
+     - **Academic Classic**: Formal serif typography (Times New Roman / Georgia), small-caps section title with underline rule, structured indentation (`H1`: 0pt, `H2`: 18pt, `H3`: 36pt italic), classic dot leaders, and bold numbered prefixes.
+     - **Modern Minimal**: Clean sans-serif hierarchy, generous vertical rhythm, subtle dashed leaders, and sky-blue accent numbering.
+     - **Corporate Professional**: High-contrast corporate report hierarchy, bold weights, strong dot leaders, and crisp alignment.
+     - **Classic Book Style**: Elegant monograph serif typography (Georgia / Garamond), centered italic title, and spaced leaders.
+   - Built 4 leader styles: `dots` (dotted), `dashes` (dashed), `line` (solid hairline), and `none` (whitespace only).
+   - Created `resolveTocOptions(doc, customOpts)` with intelligent fallback matching the active document style.
+   - Fixed TOC block emission to emit clean, un-nested `.adg-block` elements so the multi-pass layout engine never duplicates items or breaks layout across pages.
+   - Maintained `origHidx` mapping through heading level filtering (`maxLevel`: 1, 2, or 3) so page numbers stay 100% accurate even when skipping intermediate heading levels.
+   - Added `id="adg-head-${hidx}"` on all editable headings so internal anchor navigation (`#adg-head-...`) works seamlessly across both HTML preview and Chromium PDF output.
+
+3. **Editor UI & Settings Modal** (`src/pages/ai-document-generator/editor.astro`, `src/scripts/ai-document-editor.ts`)
+   - Added `#adg-ed-toc-settings-btn` button next to `#adg-ed-toggle-toc` in the top toolbar.
+   - Created `#adg-ed-toc-modal` with live interactive cards for all 4 presets, hierarchy level selector (H1 only, H1 & H2, H1 + H2 + H3), leader style selector, hierarchical numbering toggle, page numbers toggle, and custom TOC header title input.
+   - Added dedicated **Table of Contents Card** in the Formatting Inspector sidebar showing live preset name, levels, leader style, numbering, and direct "Configure Table of Contents…" button.
+   - In-editor clickable TOC entry navigation: clicking anywhere on a TOC row (number, leader, or page number) smoothly scrolls to the heading and flashes an active pulse highlight (`.adg-toc-highlight`).
+   - Inline label editing: clicking `.adg-toc-label` directly allows editing heading text in place, immediately syncing to `doc.sections` and updating the outline.
+   - Fixed thumbnail cloning in `renderThumbs()` to strip `id` attributes from clones, eliminating duplicate ID conflicts.
+
+4. **Workspace & PDF Preview Synchronization** (`src/scripts/ai-document-workspace.ts`)
+   - Updated workspace `opts()` to preserve `doc.metadata.tocOptions`.
+   - Wired workspace click handler to smoothly scroll to target headings and flash `.adg-toc-highlight` upon clicking any TOC link.
+   - Guaranteed 100% visual and page number consistency between the on-screen editor, workspace reader, and PDF export preview.
+
+### Build & Verification
+- **E2E Playwright Tests** (`scripts/test-toc-upgrade.cjs`): **22/22 passed, 0 failed** covering all 4 presets, all 4 leader styles, level filtering (maxLevel 1, 2, 3), numbering/page number toggles, page number accuracy, in-editor jump highlight, inline label editing, inspector TOC card, PDF preview consistency, and workspace navigation.
+- **Prebuild Tests**: **40/40 scoring tests passed**, **132/132 planner-engine tests passed**.
+- **Production Build**: `npm run build` succeeded with **0 errors**.
+
 # Session Summary (Aug 12, 2026) — Resume Checker Explainer Audit: Truthful "Met Counts", No-NoOp Simulate Buttons & Reusable Audit Harness
 
 ### What We Did
@@ -2461,3 +3297,39 @@ score = prepPct × 0.20 + confPct × 0.25 + revPct × 0.25 + weakScore × 0.15 +
 - **Live preview** shows Master Your Day pages (not Study Planner pages) via custom `getPages` function
 - **Backwards compatible** — Study Planner Pro and all other products continue to use `FullPlannerPreview` as before
 
+
+
+## Session Summary (Nov 7, 2026) — Smart Document Generator: Workspace & Editor UX Upgrade
+
+### What We Did
+1. **Workspace UX Improvements**:
+   - **Header & Navigation**: Glassmorphic shared document header with breadcrumb step routing, active document title, status badge (`Saved`, `Saving...`, `Draft`), and minimum width constraints preventing compression.
+   - **Interactive Outline Search & Navigation**: Real-time heading search (`#adg-ws-outline-search`), match counter badge, `<mark class="adg-ws-ol-highlight">` text matching, and 1-click `Expand All` / `Collapse All` buttons.
+   - **Page Grid Reading Mode**: Added responsive multi-column page grid mode (`#adg-ws-grid-btn` and dock button) with smooth scale and card hover effects; clicking any page switches directly back to continuous reading view and scrolls to that page.
+   - **Distraction-Free Reading Mode**: Added full-screen focus mode (`#adg-ws-focus-btn`) hiding headers, docks, and sidebars; added floating exit button (`#adg-ws-focus-exit`) with `Esc` key support.
+   - **Document Insights / Inspect Tab**: Added comprehensive document intelligence panel showing Quality Score (0–100), reading time, word/character counts, structural element counts (headings, paragraphs, lists, tables), page geometry (size, margins, style), and quality checks.
+
+2. **Editor UX Improvements**:
+   - **Organized Toolbar Groups**: Restructured into 7 logical control cards (History, Text Style, Headings & Lists, Alignment & Spacing, Insert Elements, Document & View, Presets & Page Setup, Zoom).
+   - **Typography & Formatting**: Added Strikethrough (`#adg-ed-strike`), Highlight (`#adg-ed-highlight`), Clear formatting (`#adg-ed-clear-fmt`), and Line Spacing dropdown (`#adg-ed-line-spacing`: 1.4x, 1.55x, 1.75x, 2.0x) updating `--adg-base-lh` with instant canvas reflow and persistence.
+   - **Element Insertion**: 1-click insertion for new Paragraph (`#adg-ed-insert-paragraph`), 2×3 editable Table (`#adg-ed-insert-table`), and device Image (`#adg-ed-insert-image`).
+   - **Contextual Text-Selection Toolbar**: Floating dark glassmorphic toolbar (`#adg-ed-context-bar`) automatically positioned above active text selections with Bold, Italic, Underline, Strike, H1, H2, Paragraph, Bullet, Highlight, and Clear formatting actions.
+   - **Formatting Inspector Sidebar**: Dedicated Inspector tab (`#adg-ed-tab-inspector` and `#adg-ed-inspector-toggle`) showing active block type, word/character count, alignment, quick block mutation buttons (turn to paragraph/heading/list, duplicate block, delete block), and overall document properties.
+
+3. **Shared UX & Command System**:
+   - **Command Palette (`Ctrl+K`)**: Modal (`#adg-cmd-palette`) with instant fuzzy filtering, keyboard navigation (`↑`/`↓`/`Enter`/`Esc`), categorized actions (Navigation, Actions, Presets, View), and 1-click execution.
+   - **Shortcuts Guide Modal (`?`)**: Accessible keyboard shortcuts cheatsheet (`#adg-shortcuts-modal`) with tabular guides for Navigation, Editor, Workspace, and Zoom controls.
+   - **Interactive Save Indicator**: Interactive save button (`#adg-hd-save-btn`) with click-to-save trigger, `Ctrl+S` / `Cmd+S` global shortcut, and custom event dispatch (`adg:save-requested`).
+
+### Files Modified
+- `src/components/ai-document/DocHeader.astro` — Command Palette modal & button, Shortcuts modal, interactive save button, title layout constraints.
+- `src/scripts/adg-doc-header.ts` — Command Palette fuzzy filtering, shortcuts modal events, global keyboard listeners (`Ctrl+K`, `?`, `Escape`, `Ctrl+S`), save request dispatch.
+- `src/pages/ai-document-generator/workspace.astro` — Outline search toolbar, Expand/Collapse all buttons, Page Grid mode CSS, Distraction-Free focus mode CSS and exit button, navigation dock buttons.
+- `src/scripts/ai-document-workspace.ts` — Grid mode toggle & page click focus, outline search filter & highlight, expand/collapse all, focus mode toggle, keyboard navigation (`G`, `F10`, `W`, `0`, `+`, `-`), save request listener.
+- `src/pages/ai-document-generator/editor.astro` — Reorganized toolbar into 7 logical groups, added Strike, Highlight, Clear formatting, Line spacing, Insert elements, Context bar markup and CSS, Inspector sidebar markup and CSS.
+- `src/scripts/ai-document-editor.ts` — Contextual selection bar tracking & actions, strike/highlight/clear formatting, line spacing persistence, paragraph/table/image insertion, inspector sidebar rendering & block mutations, save request listener.
+
+### Build & Test Verification
+- **Production build**: `npx astro build` completed cleanly with 0 errors in 45.21s.
+- **TypeScript**: `npx tsc --noEmit` verified 0 errors in all project source files.
+- **Automated Playwright tests**: 45/45 tests passed (100% success rate) covering Command Palette, Shortcuts Guide, Save button & Ctrl+S, Outline search & highlight, Expand/Collapse, Page Grid mode, Focus mode, Document Insights, Toolbar groups, Line spacing, Block insertion, Contextual bar, Inspector sidebar, and Format Presets with zero runtime console errors.

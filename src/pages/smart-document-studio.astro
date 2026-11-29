@@ -1,0 +1,1452 @@
+---
+import Layout from "../layouts/Layout.astro";
+import DocHeader from "../components/ai-document/DocHeader.astro";
+import FAQ from "../components/ui/FAQ.astro";
+
+const breadcrumbSchema = {
+  "@context": "https://schema.org",
+  "@type": "BreadcrumbList",
+  "itemListElement": [
+    { "@type": "ListItem", "position": 1, "name": "Tooltails", "item": "https://tooltails.com/" },
+    { "@type": "ListItem", "position": 2, "name": "Smart Document Studio", "item": "https://tooltails.com/smart-document-studio/" }
+  ]
+};
+
+const appSchema = {
+  "@context": "https://schema.org",
+  "@type": "WebApplication",
+  "name": "Smart Document Studio",
+  "url": "https://tooltails.com/smart-document-studio/",
+  "description": "Transform raw text and uploaded documents into professionally structured, beautifully formatted and fully editable documents.",
+  "applicationCategory": "DocumentEditor",
+  "operatingSystem": "All",
+  "browserRequirements": "Requires JavaScript",
+  "offers": { "@type": "Offer", "price": "0", "priceCurrency": "USD" }
+};
+
+const faqItems = [
+  {
+    question: "How does Smart Document Studio work?",
+    answer: "Paste your text or upload a document, choose a document type and style, and the studio locally analyzes your content to detect the title, subtitle, headings, paragraphs, bullet and numbered lists, tables, quotes, chapters, and references. It outputs a structured document that is rendered into an A4 PDF via a deterministic print-based system. All processing happens entirely in your browser — no content is sent to any external service."
+  },
+  {
+    question: "Is there a character limit?",
+    answer: "Yes, the tool accepts up to 500,000 characters. Very long documents are processed using efficient local parsing algorithms that run fast without any server."
+  },
+  {
+    question: "Do I need an API key or an AI subscription?",
+    answer: "No. Smart Document Studio runs entirely in your browser. No API key is required and no content is ever sent to an external service. Your privacy is protected — your text stays on your device."
+  },
+  {
+    question: "Can I edit the generated document before downloading?",
+    answer: "Yes. After generation, you can switch to Edit mode to adjust titles, headings, paragraphs, lists, and tables inline, and apply local formatting actions like Convert to bullets, Improve clarity, and Fix grammar — all applied in your browser."
+  },
+  {
+    question: "What document types are supported?",
+    answer: "General Document, Study Notes, Report, Research Paper, Business Proposal, Ebook, Article, and Meeting Notes. The tool also automatically detects the most likely type from your text (shown with a confidence score next to the selector), but you can always override it manually."
+  },
+  {
+    question: "What styles are available?",
+    answer: "Academic, Professional, Minimal, Classic, and Modern. Each preset updates typography, heading hierarchy, paragraph spacing, lists, tables, and document styling to match specific publishing standards without altering your text."
+  },
+  {
+    question: "How does automatic document-type detection work?",
+    answer: "When you type or paste text, the tool locally analyzes its vocabulary and structure — things like academic citations, meeting agenda words, chapter headings, currency amounts, and tables — and recommends the most likely document type with a confidence score. It runs instantly on your device, never sends your text anywhere, and you can always override the suggestion or restore it with one click."
+  },
+  {
+    question: "Does the tool ever rewrite or invent content?",
+    answer: "No. Smart Document Studio is deliberately conservative: it preserves every word you paste and never invents new text. It only organizes your existing content into a structure, so the PDF always reflects exactly what you wrote."
+  },
+  {
+    question: "What does Clean Formatting do?",
+    answer: "The Clean Formatting button fixes formatting only — it collapses extra spaces and blank lines, removes trailing whitespace, standardizes bullet markers and list indentation, fixes broken list numbering, normalizes line endings, and adds consistent spacing around headings. It never rewrites your words, and an Undo button lets you instantly revert the cleanup."
+  },
+  {
+    question: "What is the Document Health score?",
+    answer: "After generating, the tool scores your document 0-100 based on title presence, paragraph length, empty sections, list and table consistency, heading hierarchy and consistency, and excessive whitespace. It only reports problems it can actually detect in your text — it never invents issues — and shows actionable warnings like '2 very long paragraphs' or 'TOC recommended'."
+  }
+];
+
+const faqSchema = {
+  "@context": "https://schema.org",
+  "@type": "FAQPage",
+  "mainEntity": faqItems.map(item => ({
+    "@type": "Question",
+    "name": item.question,
+    "acceptedAnswer": { "@type": "Answer", "text": item.answer }
+  }))
+};
+
+const MAX_INPUT_CHARS = 500_000;
+
+const docTypes = [
+  { label: "General Document", value: "general" },
+  { label: "Study Notes", value: "study-notes" },
+  { label: "Report", value: "report" },
+  { label: "Research Paper", value: "research-paper" },
+  { label: "Business Proposal", value: "business-proposal" },
+  { label: "Ebook", value: "ebook" },
+  { label: "Article", value: "article" },
+  { label: "Meeting Notes", value: "meeting-notes" },
+];
+
+const styles = [
+  {
+    label: "Academic",
+    value: "academic",
+    font: "Times New Roman",
+    fontFamily: "'Times New Roman', Times, serif",
+    tag: "Scholarly",
+    desc: "Formal research & citations",
+    margins: "25mm margins",
+    accent: "#1e293b",
+    sampleHead: "1.0 Theoretical Framework",
+    sampleBody: "Empirical observations establish a direct correlation between distributed consensus and partition tolerance across node clusters.",
+  },
+  {
+    label: "Professional",
+    value: "professional",
+    font: "Georgia Serif",
+    fontFamily: "Georgia, serif",
+    tag: "Corporate",
+    desc: "Executive reports & proposals",
+    margins: "22mm margins",
+    accent: "#1f2937",
+    sampleHead: "Executive Summary",
+    sampleBody: "This document defines the core architecture, key performance indicators, and operational standards for executive stakeholders.",
+  },
+  {
+    label: "Minimal",
+    value: "minimal",
+    font: "Clean Sans",
+    fontFamily: "-apple-system, system-ui, sans-serif",
+    tag: "Understated",
+    desc: "Pure Swiss typography",
+    margins: "20mm compact",
+    accent: "#09090b",
+    sampleHead: "Overview",
+    sampleBody: "Clean geometric whitespace allows dense numerical datasets and concise narrative passages to be parsed effortlessly.",
+  },
+  {
+    label: "Classic",
+    value: "classic",
+    font: "Baskerville",
+    fontFamily: "Baskerville, Garamond, serif",
+    tag: "Literary",
+    desc: "Literary & book publishing",
+    margins: "24mm literary",
+    accent: "#334155",
+    sampleHead: "Chapter I · Exposition",
+    sampleBody: "In the quiet contemplation of structural form, typographic rhythm breathes enduring vitality into the written word.",
+  },
+  {
+    label: "Modern",
+    value: "modern",
+    font: "Inter Sans",
+    fontFamily: "Inter, system-ui, sans-serif",
+    tag: "Contemporary",
+    desc: "Tech & agency documents",
+    margins: "22mm margins",
+    accent: "#2563eb",
+    sampleHead: "System Architecture",
+    sampleBody: "Resilience through decoupled microservices, high-throughput message streaming, and observable telemetry tracing.",
+  },
+];
+
+// Output language of the generated document. It is written into the document
+// metadata and onto every rendered page (and the print window), so the PDF
+// carries the right language instead of defaulting to the browser's.
+const languages = [
+  { label: "English", value: "en" },
+  { label: "Spanish", value: "es" },
+  { label: "French", value: "fr" },
+  { label: "German", value: "de" },
+  { label: "Italian", value: "it" },
+  { label: "Portuguese", value: "pt" },
+  { label: "Dutch", value: "nl" },
+  { label: "Polish", value: "pl" },
+  { label: "Swedish", value: "sv" },
+  { label: "Turkish", value: "tr" },
+];
+
+const detectChips = ["Title", "Headings", "Lists", "Tables", "Quotes", "Code", "Diagrams", "Chapters", "References"];
+---
+
+<Layout
+  title="Smart Document Studio — Create. Structure. Edit. Perfect."
+  description="Transform raw text and uploaded documents into professionally structured, beautifully formatted and fully editable documents. 100% private — no data leaves your device."
+  privacy
+>
+  <link rel="preconnect" href="https://fonts.googleapis.com" slot="head" />
+  <link href="https://fonts.googleapis.com/css2?family=Outfit:wght@300;400;500;600;700;800;900&display=swap" rel="stylesheet" slot="head" />
+
+  <script slot="head" type="application/ld+json" is:inline set:html={JSON.stringify(breadcrumbSchema)} />
+  <script slot="head" type="application/ld+json" is:inline set:html={JSON.stringify(appSchema)} />
+  <script slot="head" type="application/ld+json" is:inline set:html={JSON.stringify(faqSchema)} />
+
+  <style is:global>
+    body { overflow-x: hidden; }
+    /* The shared document bar sits directly under the site header (h-14) and
+       stays visible while scrolling so the workflow steps, the document title
+       and the save status are always one click / glance away. */
+    .adg-hd.is-sticky { top: 0; }
+    .adg-section-label { font-family: 'Outfit', sans-serif; letter-spacing: 0.1em; }
+    .adg-tool-card { font-family: 'Outfit', sans-serif; }
+    .adg-preview-scroll::-webkit-scrollbar { width: 8px; height: 8px; }
+    .adg-preview-scroll::-webkit-scrollbar-thumb { background: var(--color-hairline); border-radius: 999px; }
+    .adg-preview-scroll::-webkit-scrollbar-track { background: transparent; }
+    .adg-chip { transition: color 0.2s ease; }
+    .adg-chip:hover { color: var(--color-link); }
+    .adg-dup-flash { background:#fef3c7 !important; outline:2px solid #f59e0b; outline-offset:1px; border-radius:6px; box-shadow:0 0 0 6px rgba(245,158,11,0.18); transition:background 0.4s ease; }
+    .adg-dup-grp[open] .adg-dup-chev { transform: rotate(180deg); }
+    .adg-dup-chev { transition: transform 0.2s ease; }
+    .adg-outline-ul { list-style: none; margin: 0; padding: 0; }
+    .adg-outline-li { list-style: none; }
+    .adg-outline-item { display: flex; align-items: center; gap: 6px; padding: 4px 8px 4px 6px; border-radius: 6px; font-size: 12.5px; color: var(--color-body); cursor: pointer; transition: background 0.12s ease; }
+    .adg-outline-item:hover { background: var(--color-canvas-soft); }
+    .adg-outline-item:hover .adg-outline-grip { opacity: 0.55; }
+    .adg-outline-item[draggable="true"] { cursor: grab; }
+    .adg-outline-item[draggable="true"]:active { cursor: grabbing; }
+    .adg-outline-l2 { margin-left: 12px; }
+    .adg-outline-l3 { margin-left: 24px; }
+    .adg-outline-l1 { font-weight: 650; }
+    .adg-outline-l1 .adg-outline-label { color: var(--color-ink); }
+    .adg-outline-l2 .adg-outline-label, .adg-outline-l3 .adg-outline-label { font-weight: 450; color: var(--color-body); }
+    .adg-outline-grip { display: inline-flex; align-items: center; color: var(--color-mute); flex-shrink: 0; opacity: 0; transition: opacity 0.12s ease; }
+    .adg-outline-label { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+    .adg-outline-item.adg-outline-dragging { opacity: 0.4; background: var(--color-canvas-soft); }
+    .adg-outline-item.adg-outline-drop-before { box-shadow: inset 0 1px 0 var(--color-link); background: rgba(37, 99, 235, 0.05); }
+    .adg-outline-item.adg-outline-drop-after { box-shadow: inset 0 -1px 0 var(--color-link); background: rgba(37, 99, 235, 0.05); }
+    .adg-outline-scroll::-webkit-scrollbar { width: 6px; }
+    .adg-outline-scroll::-webkit-scrollbar-thumb { background: var(--color-hairline); border-radius: 999px; }
+    .adg-outline-scroll::-webkit-scrollbar-track { background: transparent; }
+    /* Compact Input-mode tabs integrated into Composer header */
+    .adg-tabs {
+      display: inline-flex; align-items: center; gap: 2px;
+      padding: 2px;
+      border-radius: 999px; border: 1px solid var(--color-hairline);
+      background: color-mix(in srgb, var(--color-canvas-soft-2) 90%, var(--color-canvas));
+      box-shadow: inset 0 1px 1px rgba(0, 0, 0, .02);
+    }
+    .adg-tabs-hint {
+      display: none; align-items: center; gap: 5px; padding-right: 8px;
+      font-size: 10.5px; font-weight: 600; color: var(--color-mute);
+    }
+    @media (min-width: 640px) { .adg-tabs-hint { display: inline-flex; } }
+    .adg-mode-btn {
+      display: inline-flex; align-items: center; gap: 5px;
+      height: 25px; padding: 0 10px; border-radius: 999px;
+      font-size: 11px; font-weight: 600; color: var(--color-mute);
+      transition: all .15s ease;
+      cursor: pointer; border: 1px solid transparent;
+    }
+    .adg-mode-btn[aria-selected="true"] {
+      background: var(--color-canvas); color: var(--color-ink); font-weight: 700;
+      border-color: var(--color-hairline);
+      box-shadow: 0 1px 2px rgba(0, 0, 0, .06);
+    }
+    .adg-mode-btn[aria-selected="false"]:hover {
+      color: var(--color-ink); background: rgba(0, 0, 0, .03);
+    }
+    #adg-dropzone.adg-drop-over {
+      border-color: var(--color-link); background: rgba(37, 99, 235, .08);
+      box-shadow: 0 0 0 4px rgba(37, 99, 235, .12);
+    }
+    /* Elements toggled via classList 'hidden' whose base includes a display
+       utility (inline-flex): the display utility would otherwise win the
+       cascade against Tailwind's `.hidden` — force-hide while marked. */
+    .adg-toggleable.hidden { display: none !important; }
+
+    /* Option toggle chips: understated by default, Tooltails blue only when
+       checked (:has works in all evergreen browsers). */
+    .adg-opt-chip {
+      display: inline-flex; align-items: center; gap: 7px;
+      height: 32px; padding: 0 11px; border-radius: 8px;
+      border: 1px solid var(--color-hairline); background: var(--color-canvas);
+      color: var(--color-mute); font-size: 12px; font-weight: 600;
+      cursor: pointer; select-none: none;
+      transition: all .16s cubic-bezier(0.16, 1, 0.3, 1);
+    }
+    .adg-opt-chip:hover {
+      color: var(--color-ink); background: var(--color-canvas-soft-2);
+      border-color: var(--color-hairline-strong);
+    }
+    .adg-opt-chip:has(input:checked) {
+      border-color: rgba(37, 99, 235, .45);
+      background: rgba(37, 99, 235, .08);
+      color: var(--color-link);
+      font-weight: 650;
+      box-shadow: 0 1px 2px rgba(37, 99, 235, .08);
+    }
+
+    /* ============ Document settings bar ============ */
+    .adg-settings {
+      display: flex; align-items: center; gap: 8px; flex-wrap: wrap;
+      margin-bottom: 10px; padding: 6px 10px;
+      border: 1px solid var(--color-hairline); border-radius: 12px;
+      background: color-mix(in srgb, var(--color-canvas-soft) 60%, var(--color-canvas));
+      box-shadow: 0 1px 2px rgba(0, 0, 0, .01);
+    }
+    .adg-settings-label {
+      display: inline-flex; align-items: center; gap: 6px; flex-shrink: 0;
+      padding-left: 4px;
+      font-size: 10px; font-weight: 750; letter-spacing: .08em; text-transform: uppercase;
+      color: var(--color-mute);
+    }
+    .adg-settings-label svg { opacity: .8; }
+    .adg-field {
+      position: relative; display: inline-flex; align-items: center;
+      height: 34px; padding: 0 8px 0 10px; border-radius: 8px;
+      border: 1px solid var(--color-hairline); background: var(--color-canvas);
+      transition: border-color .15s ease, box-shadow .15s ease;
+    }
+    .adg-field:hover { border-color: var(--color-hairline-strong); }
+    .adg-field:focus-within {
+      border-color: var(--color-link);
+      box-shadow: 0 0 0 3px rgba(37, 99, 235, .10);
+    }
+    .adg-field > label {
+      font-size: 10px; font-weight: 750; letter-spacing: .08em; text-transform: uppercase;
+      color: var(--color-mute); margin-right: 5px; cursor: pointer; flex-shrink: 0;
+    }
+    .adg-field > select {
+      appearance: none; background: transparent; border: 0; outline: none;
+      font-size: 12.5px; font-weight: 650; color: var(--color-ink);
+      padding: 0 22px 0 0; cursor: pointer; min-width: 0;
+    }
+    .adg-field > svg {
+      position: absolute; right: 8px; pointer-events: none; color: var(--color-mute);
+      opacity: .8;
+    }
+    .adg-field--grow { flex: 1 1 170px; min-width: 150px; }
+    .adg-field--grow > select { flex: 1; }
+    @media (max-width: 520px) {
+      .adg-settings-label { width: 100%; padding-left: 2px; }
+      .adg-field { flex: 1 1 calc(50% - 4px); }
+      .adg-field > select { width: 100%; }
+    }
+
+    /* Auto-detection badge */
+    .adg-detect-badge {
+      background: rgba(37, 99, 235, .08) !important;
+      border: 1px solid rgba(37, 99, 235, .22);
+      color: var(--color-link);
+      box-shadow: 0 1px 2px rgba(37, 99, 235, .05);
+      transition: all .15s ease;
+    }
+    .adg-detect-apply {
+      color: var(--color-link);
+      transition: color .15s ease;
+    }
+    .adg-detect-apply:hover { color: var(--color-link-hover); }
+
+    /* ============ Restored-draft notification ============ */
+    .adg-draft-note {
+      display: flex; align-items: center; gap: 10px; flex-wrap: wrap;
+      padding: 8px 10px;
+      border: 1px solid rgba(245, 158, 11, .35); border-radius: 12px;
+      background: rgba(245, 158, 11, .06);
+      box-shadow: 0 1px 2px rgba(0, 0, 0, .02);
+      animation: adg-draft-in .25s ease both;
+    }
+    @keyframes adg-draft-in { from { opacity: 0; transform: translateY(-3px); } to { opacity: 1; transform: none; } }
+    .adg-draft-icon {
+      display: inline-flex; align-items: center; justify-content: center;
+      width: 24px; height: 24px; flex-shrink: 0; border-radius: 7px;
+      background: rgba(245, 158, 11, .16); color: #b45309;
+    }
+    :root[data-theme="dark"] .adg-draft-icon { color: #fbbf24; }
+    .adg-draft-text {
+      display: flex; align-items: baseline; gap: 6px; flex-wrap: wrap;
+      min-width: 0; flex: 1;
+      font-size: 12px; line-height: 1.4; color: var(--color-mute);
+    }
+    .adg-draft-text strong { font-weight: 700; color: var(--color-ink); }
+    #adg-draft-meta { font-size: 11.5px; }
+    .adg-draft-actions { display: inline-flex; align-items: center; gap: 6px; flex-shrink: 0; }
+    .adg-draft-btn {
+      height: 26px; padding: 0 10px; border-radius: 7px;
+      border: 1px solid transparent; background: transparent;
+      font-size: 11.5px; font-weight: 650; color: var(--color-mute); cursor: pointer;
+      transition: background .15s ease, color .15s ease, border-color .15s ease;
+    }
+    .adg-draft-btn:hover { background: var(--color-canvas); border-color: var(--color-hairline); color: var(--color-ink); }
+    .adg-draft-btn.is-primary {
+      background: var(--color-canvas); border-color: var(--color-hairline); color: var(--color-ink);
+      box-shadow: 0 1px 2px rgba(0, 0, 0, .04);
+    }
+    .adg-draft-btn.is-primary:hover { border-color: rgba(37, 99, 235, .4); color: var(--color-link); }
+    .adg-draft-btn.is-discard:hover { border-color: rgba(220, 38, 38, .35); color: #dc2626; background: rgba(220, 38, 38, .05); }
+    :root[data-theme="dark"] .adg-draft-btn.is-discard:hover { color: #f87171; border-color: rgba(248, 113, 113, .4); background: rgba(248, 113, 113, .08); }
+    @media (max-width: 480px) {
+      .adg-draft-note { align-items: flex-start; }
+      .adg-draft-icon { margin-top: 1px; }
+      .adg-draft-actions { width: 100%; justify-content: flex-end; }
+    }
+
+    /* ============ Premium SaaS Document Paper Composer ============ */
+    .adg-composer {
+      position: relative;
+      border: 1px solid var(--color-hairline);
+      border-radius: 16px;
+      background: var(--color-canvas);
+      box-shadow:
+        0 1px 2px rgba(0, 0, 0, 0.03),
+        0 4px 16px -4px rgba(0, 0, 0, 0.05),
+        0 16px 36px -12px rgba(0, 0, 0, 0.06);
+      overflow: hidden;
+      transition: border-color .2s ease, box-shadow .2s ease;
+    }
+    :root[data-theme="dark"] .adg-composer {
+      box-shadow: 0 4px 24px -4px rgba(0, 0, 0, 0.5), inset 0 1px 0 rgba(255, 255, 255, 0.06);
+    }
+    .adg-composer:focus-within {
+      border-color: rgba(37, 99, 235, 0.50);
+      box-shadow:
+        0 0 0 4px rgba(37, 99, 235, 0.08),
+        0 8px 24px -4px rgba(37, 99, 235, 0.14),
+        0 24px 48px -12px rgba(0, 0, 0, 0.08);
+    }
+    .adg-composer-bar {
+      display: flex; align-items: center; gap: 8px;
+      height: 38px; padding: 0 12px;
+      border-bottom: 1px solid var(--color-hairline);
+      background: color-mix(in srgb, var(--color-canvas-soft) 85%, var(--color-canvas));
+    }
+    .adg-composer-label {
+      display: inline-flex; align-items: center; gap: 6px;
+      font-size: 12px; font-weight: 700; letter-spacing: -0.01em; color: var(--color-ink);
+    }
+    .adg-composer-label svg { color: var(--color-link); }
+    .adg-composer-spacer { flex: 1; min-width: 0; }
+    .adg-composer-clear {
+      display: inline-flex; align-items: center; gap: 5px;
+      height: 24px; padding: 0 8px; border-radius: 6px;
+      border: 1px solid transparent; background: transparent;
+      font-size: 11px; font-weight: 650; color: var(--color-mute); cursor: pointer;
+      visibility: hidden; opacity: 0;
+      transition: all .15s ease;
+    }
+    .adg-composer:has(#adg-input:not(:placeholder-shown)) .adg-composer-clear { visibility: visible; opacity: 1; }
+    .adg-composer-clear:hover {
+      background: rgba(220, 38, 38, 0.08);
+      border-color: rgba(220, 38, 38, 0.22);
+      color: #dc2626;
+    }
+    :root[data-theme="dark"] .adg-composer-clear:hover {
+      background: rgba(248, 113, 113, 0.12);
+      border-color: rgba(248, 113, 113, 0.3);
+      color: #f87171;
+    }
+    .adg-composer-body {
+      position: relative;
+      background: var(--color-canvas);
+    }
+    .adg-composer #adg-input {
+      display: block; width: 100%;
+      min-height: 520px;
+      height: calc(68vh - 100px);
+      max-height: 80vh;
+      border: 0; background: transparent;
+      padding: 20px 24px 24px;
+      font-family: ui-serif, Georgia, Cambria, 'Times New Roman', Times, serif;
+      font-size: 16px; line-height: 1.85;
+      letter-spacing: -0.003em;
+      color: var(--color-ink);
+      caret-color: var(--color-link);
+      resize: vertical;
+    }
+    .adg-composer #adg-input::placeholder {
+      font-style: normal;
+      color: var(--color-mute);
+      opacity: 0.55;
+      line-height: 1.8;
+    }
+    @media (max-width: 640px) {
+      .adg-composer #adg-input {
+        padding: 14px 16px 18px;
+        font-size: 15px;
+        min-height: 360px;
+        height: auto;
+      }
+    }
+    .adg-composer-foot {
+      display: flex; align-items: center; gap: 6px; flex-wrap: wrap;
+      padding: 6px 12px;
+      border-top: 1px solid var(--color-hairline);
+      background: color-mix(in srgb, var(--color-canvas-soft) 85%, var(--color-canvas));
+    }
+    .adg-foot-btn {
+      display: inline-flex; align-items: center; gap: 5px;
+      height: 26px; padding: 0 9px; border-radius: 6px;
+      border: 1px solid var(--color-hairline); background: var(--color-canvas);
+      font-size: 11px; font-weight: 650; color: var(--color-body); cursor: pointer;
+      box-shadow: 0 1px 2px rgba(0, 0, 0, 0.02);
+      transition: all .15s ease;
+    }
+    .adg-foot-btn:hover {
+      background: var(--color-canvas-soft-2);
+      border-color: rgba(37, 99, 235, 0.35);
+      color: var(--color-link);
+      transform: translateY(-0.5px);
+    }
+    .adg-foot-btn:active {
+      transform: translateY(0.5px) scale(0.98);
+    }
+    .adg-foot-btn svg { flex-shrink: 0; }
+    .adg-composer-hint {
+      display: none; align-items: center; gap: 6px;
+      font-size: 11px; font-weight: 600; color: var(--color-mute);
+    }
+    .adg-composer-hint code {
+      font-family: ui-monospace, SFMono-Regular, Menlo, monospace; font-size: 10px; font-weight: 700;
+      padding: 1px 5px; border-radius: 4px;
+      background: var(--color-canvas); border: 1px solid var(--color-hairline); color: var(--color-link);
+    }
+    @media (min-width: 768px) { .adg-composer-hint { display: inline-flex; } }
+    .adg-composer-stats {
+      display: inline-flex; align-items: center; gap: 6px;
+      height: 28px; padding: 0 11px; border-radius: 999px;
+      background: var(--color-canvas); border: 1px solid var(--color-hairline);
+      box-shadow: 0 1px 2px rgba(0, 0, 0, 0.02);
+      font-size: 11.5px; font-weight: 600; color: var(--color-mute);
+      font-variant-numeric: tabular-nums; white-space: nowrap;
+    }
+    .adg-composer-stats b { font-weight: 750; color: var(--color-ink); }
+    .adg-composer-stats i { font-style: normal; opacity: .45; }
+
+    /* Dropzone: friendly, tappable, with the accepted formats spelled out. */
+    .adg-dropzone {
+      border: 1.5px dashed var(--color-hairline-strong);
+      border-radius: 16px;
+      background:
+        radial-gradient(120% 120% at 50% 0%, rgba(37, 99, 235, .06), transparent 65%),
+        var(--color-canvas-soft);
+      box-shadow: 0 1px 3px rgba(0, 0, 0, .02);
+      transition: border-color .18s ease, background-color .18s ease, box-shadow .18s ease;
+    }
+    .adg-dropzone:hover {
+      border-color: var(--color-link);
+      box-shadow: 0 0 0 4px rgba(37, 99, 235, .09), 0 8px 24px -6px rgba(37, 99, 235, .15);
+      background-color: var(--color-canvas);
+    }
+    .adg-format-chip {
+      display: inline-flex; align-items: center; gap: 4px;
+      height: 24px; padding: 0 10px; border-radius: 999px;
+      border: 1px solid var(--color-hairline); background: var(--color-canvas);
+      font-size: 11px; font-weight: 700; color: var(--color-mute); letter-spacing: .02em;
+    }
+    .adg-browse-btn {
+      display: inline-flex; align-items: center; gap: 7px;
+      height: 38px; padding: 0 20px; border-radius: 999px;
+      border: 1px solid var(--color-link); background: var(--color-link); color: #fff;
+      font-size: 13px; font-weight: 650; cursor: pointer;
+      box-shadow: 0 1px 2px rgba(37, 99, 235, .28), 0 3px 10px -1px rgba(37, 99, 235, .32);
+      transition: all .16s cubic-bezier(0.16, 1, 0.3, 1);
+    }
+    .adg-browse-btn:hover {
+      background: var(--color-link-hover); border-color: var(--color-link-hover);
+      box-shadow: 0 4px 16px -2px rgba(37, 99, 235, .48);
+      transform: translateY(-.5px);
+    }
+    .adg-browse-btn:active { transform: translateY(.5px) scale(.98); }
+
+    /* ============ Live PDF Preview Modal ============ */
+    .adg-pdf-modal {
+      position: fixed; inset: 0; z-index: 100;
+      background: var(--color-canvas-soft);
+      display: none; flex-direction: column;
+      animation: adg-modal-fade-in 0.18s cubic-bezier(0.16, 1, 0.3, 1) both;
+    }
+    .adg-pdf-modal.open { display: flex; }
+    @keyframes adg-modal-fade-in {
+      from { opacity: 0; transform: scale(0.995); }
+      to { opacity: 1; transform: scale(1); }
+    }
+    .adg-pdf-bar {
+      display: flex; align-items: center; justify-content: space-between; gap: 8px;
+      padding: 0 16px; height: 54px; flex-shrink: 0;
+      border-bottom: 1px solid var(--color-hairline);
+      background: color-mix(in srgb, var(--color-canvas) 96%, transparent);
+      backdrop-filter: blur(12px); -webkit-backdrop-filter: blur(12px);
+    }
+    .adg-pdf-subbar {
+      display: flex; align-items: center; gap: 8px; flex-wrap: wrap;
+      padding: 6px 16px; flex-shrink: 0;
+      border-bottom: 1px solid var(--color-hairline);
+      background: color-mix(in srgb, var(--color-canvas-soft) 80%, var(--color-canvas));
+    }
+    .adg-pdf-viewport {
+      flex: 1; overflow: auto;
+      padding: 32px 16px 64px;
+      display: flex; flex-direction: column; align-items: center;
+      background: color-mix(in srgb, var(--color-canvas-soft-2) 65%, var(--color-canvas-soft));
+    }
+    .adg-pdf-viewport::-webkit-scrollbar { width: 10px; height: 10px; }
+    .adg-pdf-viewport::-webkit-scrollbar-thumb { background: var(--color-hairline-strong); border-radius: 999px; }
+    .adg-pdf-viewport::-webkit-scrollbar-track { background: transparent; }
+    .adg-pdf-stage {
+      display: flex; flex-direction: column; align-items: center; gap: 28px;
+      transform-origin: top center;
+      transition: transform 0.12s ease-out;
+    }
+    .adg-pdf-stage .adg-page {
+      box-shadow:
+        0 1px 3px rgba(0, 0, 0, 0.04),
+        0 8px 24px -4px rgba(0, 0, 0, 0.08),
+        0 24px 52px -12px rgba(0, 0, 0, 0.10);
+      border: 1px solid rgba(0, 0, 0, 0.06);
+      border-radius: 2px;
+      flex-shrink: 0;
+    }
+    :root[data-theme="dark"] .adg-pdf-stage .adg-page {
+      box-shadow: 0 4px 28px rgba(0, 0, 0, 0.7);
+      border-color: rgba(255, 255, 255, 0.08);
+    }
+    @media (max-width: 640px) {
+      .adg-pdf-bar { padding: 0 10px; height: 50px; }
+      .adg-pdf-subbar {
+        padding: 6px 10px;
+        overflow-x: auto;
+        flex-wrap: nowrap;
+        -webkit-overflow-scrolling: touch;
+        scrollbar-width: none;
+      }
+      .adg-pdf-subbar::-webkit-scrollbar { display: none; }
+      .adg-pdf-viewport { padding: 16px 8px 48px; }
+      .adg-pdf-stage { gap: 16px; }
+      #adg-preset-cards-group {
+        overflow-x: auto;
+        flex-wrap: nowrap;
+        -webkit-overflow-scrolling: touch;
+        scrollbar-width: none;
+        padding: 2px 0;
+      }
+      #adg-preset-cards-group::-webkit-scrollbar { display: none; }
+      .adg-preset-pill {
+        flex-shrink: 0;
+        min-width: 105px;
+      }
+      .adg-styles-modal-box {
+        padding: 16px 14px;
+        max-width: calc(100vw - 20px);
+        border-radius: 14px;
+      }
+      .adg-sticky-actionbar {
+        padding: 8px 12px;
+        padding-bottom: max(10px, env(safe-area-inset-bottom));
+      }
+    }
+    @media (max-width: 420px) {
+      .adg-composer-label { display: none; }
+    }
+    /* ============ Compact Format Presets Bar ============ */
+    .adg-preset-card {
+      border: 1px solid var(--color-hairline);
+      background: var(--color-canvas);
+      border-radius: 9px;
+      padding: 5px 9px;
+      transition: all 0.16s ease;
+      cursor: pointer;
+      user-select: none;
+      display: inline-flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 6px;
+      min-width: 0;
+      position: relative;
+    }
+    .adg-preset-card:hover {
+      border-color: color-mix(in srgb, var(--color-link) 40%, var(--color-hairline));
+      background: var(--color-canvas-soft-2);
+      transform: translateY(-0.5px);
+    }
+    .adg-preset-card:focus-visible {
+      outline: 2px solid var(--color-link);
+      outline-offset: 2px;
+    }
+    .adg-preset-card.is-active {
+      border-color: var(--color-link) !important;
+      background: color-mix(in srgb, var(--color-link) 6%, var(--color-canvas)) !important;
+      box-shadow: 0 0 0 1.5px color-mix(in srgb, var(--color-link) 25%, transparent), 0 2px 6px -1px rgba(37, 99, 235, 0.12) !important;
+    }
+    .adg-preset-card.is-active .adg-preset-pill-title {
+      color: var(--color-link);
+    }
+    .adg-mini-sheet {
+      height: 84px;
+      border: 1px solid var(--color-hairline);
+      border-radius: 8px;
+      background: #ffffff;
+      padding: 10px;
+      overflow: hidden;
+      position: relative;
+      pointer-events: none;
+      transition: border-color 0.15s ease;
+    }
+    :root[data-theme="dark"] .adg-mini-sheet {
+      background: #18181b;
+    }
+    .adg-preset-card:hover .adg-mini-sheet {
+      border-color: color-mix(in srgb, var(--color-link) 30%, var(--color-hairline));
+    }
+    .adg-mini-sheet .adg-mini-head {
+      font-size: 9.5px;
+      font-weight: 700;
+    }
+    .adg-mini-academic .adg-mini-head {
+      border-bottom: 1px solid #cbd5e1;
+      padding-bottom: 2px;
+    }
+    .adg-mini-acc-academic {
+      background: #f1f5f9;
+      color: #1e293b;
+      border-left: 2px solid #1e293b;
+    }
+    .adg-mini-professional .adg-mini-head {
+      border-bottom: 1px solid #94a3b8;
+      padding-bottom: 2px;
+    }
+    .adg-mini-acc-professional {
+      background: #f8fafc;
+      color: #1f2937;
+      border-left: 2px solid #1f2937;
+    }
+    .adg-mini-minimal .adg-mini-head {
+      font-weight: 750;
+    }
+    .adg-mini-acc-minimal {
+      background: #f4f4f5;
+      color: #09090b;
+      border-left: 1.5px solid #09090b;
+    }
+    .adg-mini-classic .adg-mini-head {
+      border-bottom: 1.5px double #94a3b8;
+      padding-bottom: 2px;
+    }
+    .adg-mini-acc-classic {
+      background: #f8fafc;
+      color: #334155;
+      border-left: 2px solid #475569;
+    }
+    .adg-mini-modern .adg-mini-head {
+      border-bottom: 1.5px solid #2563eb;
+      padding-bottom: 2px;
+    }
+    .adg-mini-acc-modern {
+      background: #eff6ff;
+      color: #1e40af;
+      border-left: 2px solid #2563eb;
+    }
+
+    /* Document Elements Switch Cards */
+    .adg-toggle-card {
+      display: flex; flex-direction: column; justify-content: space-between;
+      padding: 12px 14px; border-radius: 12px;
+      border: 1px solid var(--color-hairline); background: var(--color-canvas);
+      cursor: pointer; user-select: none;
+      transition: all 0.18s cubic-bezier(0.16, 1, 0.3, 1);
+    }
+    .adg-toggle-card:hover {
+      border-color: var(--color-hairline-strong);
+      background: var(--color-canvas-soft-2);
+      transform: translateY(-1px);
+    }
+    .adg-toggle-card:has(input:checked) {
+      border-color: rgba(37, 99, 235, 0.45);
+      background: rgba(37, 99, 235, 0.05);
+      box-shadow: 0 1px 3px rgba(37, 99, 235, 0.08);
+    }
+    .adg-toggle-card:has(input:checked) .adg-toggle-title {
+      color: var(--color-link);
+    }
+
+    /* View All Styles Modal */
+    .adg-styles-modal {
+      position: fixed; inset: 0; z-index: 120;
+      background: rgba(0, 0, 0, 0.55);
+      backdrop-filter: blur(4px);
+      -webkit-backdrop-filter: blur(4px);
+      display: none; align-items: center; justify-content: center;
+      padding: 16px;
+      animation: adg-modal-fade-in 0.18s cubic-bezier(0.16, 1, 0.3, 1) both;
+    }
+    .adg-styles-modal.open { display: flex; }
+    .adg-styles-modal-box {
+      width: 100%; max-width: 960px; max-height: 90vh;
+      overflow-y: auto;
+      border-radius: 20px;
+      background: var(--color-canvas);
+      border: 1px solid var(--color-hairline);
+      box-shadow: 0 20px 48px -12px rgba(0, 0, 0, 0.25);
+    }
+    .adg-styles-modal-box::-webkit-scrollbar { width: 8px; }
+    .adg-styles-modal-box::-webkit-scrollbar-thumb { background: var(--color-hairline); border-radius: 999px; }
+
+    /* Sticky Bottom Actions Bar */
+    .adg-sticky-actionbar {
+      position: sticky; bottom: 0; z-index: 30;
+      background: color-mix(in srgb, var(--color-canvas) 95%, transparent);
+      backdrop-filter: blur(14px); -webkit-backdrop-filter: blur(14px);
+      border-top: 1px solid var(--color-hairline);
+      box-shadow: 0 -4px 16px -4px rgba(0, 0, 0, 0.05);
+      padding: 8px 16px;
+      transition: all 0.2s ease;
+    }
+    :root[data-theme="dark"] .adg-sticky-actionbar {
+      box-shadow: 0 -4px 20px -4px rgba(0, 0, 0, 0.6);
+    }
+  </style>
+
+  <!-- Shared document header: workflow steps · document title · save status -->
+  <DocHeader step="generator" titleId="adg-hd-doc-title" hasDoc={false} sticky />
+
+  <!-- Studio Stage: Integrated Document Creation Suite -->
+  <section class="px-3 sm:px-6 pt-2 pb-14 sm:pt-3 sm:pb-16">
+    <div class="max-w-7xl mx-auto space-y-2.5 sm:space-y-3">
+      <!-- Compact Hero Banner -->
+      <div class="flex flex-wrap items-center justify-between gap-2 pb-1.5 border-b border-hairline/60">
+        <div class="flex items-center gap-2">
+          <h1 class="text-base sm:text-lg font-bold tracking-tight text-ink">
+            Smart Document <span class="text-link">Studio</span>
+          </h1>
+          <span class="text-hairline-strong/40 hidden sm:inline" aria-hidden="true">·</span>
+          <span class="text-xs text-mute hidden sm:inline">Create. Structure. Edit. Perfect.</span>
+        </div>
+        <div class="flex items-center gap-2">
+          <span class="inline-flex items-center gap-1 px-2.5 py-0.5 rounded-full bg-link/10 border border-link/20 text-link text-[10.5px] font-bold">
+            <svg xmlns="http://www.w3.org/2000/svg" width="10" height="10" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z"/></svg>
+            100% Local
+          </span>
+          <span class="text-hairline-strong/30 hidden md:inline" aria-hidden="true">·</span>
+          <p id="adg-privacy-note" class="hidden md:inline-flex items-center gap-1 text-[11px] font-semibold text-link leading-none">
+            <svg xmlns="http://www.w3.org/2000/svg" width="11" height="11" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="11" width="18" height="11" rx="2"/><path d="M7 11V7a5 5 0 0 1 10 0v4"/></svg>
+            Text never leaves your device
+          </p>
+        </div>
+      </div>
+
+      <!-- DOCUMENT COMPOSER (Primary Focus Area, 65-70%+ Viewport Height) -->
+      <div class="adg-composer">
+        <h2 class="sr-only">Content Input</h2>
+        <!-- Compact Composer Bar with Integrated Mode Switcher Tabs -->
+        <div class="adg-composer-bar">
+          <span class="adg-composer-label">
+            <span class="w-5 h-5 rounded-md bg-link/10 text-link flex items-center justify-center shrink-0">
+              <svg xmlns="http://www.w3.org/2000/svg" width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"/><polyline points="14 2 14 8 20 8"/><line x1="16" y1="13" x2="8" y2="13"/><line x1="16" y1="17" x2="8" y2="17"/></svg>
+            </span>
+            <span class="text-xs font-bold text-ink">Composer</span>
+          </span>
+
+          <!-- Integrated Input Mode Switcher Tabs (Paste / Upload) -->
+          <div class="adg-tabs mx-auto" role="tablist" aria-label="Choose input method">
+            <button id="adg-mode-paste" type="button" role="tab" aria-selected="true" aria-controls="adg-paste-panel"
+              class="adg-mode-btn">
+              <svg xmlns="http://www.w3.org/2000/svg" width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><rect x="8" y="2" width="8" height="4" rx="1"/><path d="M16 4h2a2 2 0 0 1 2 2v14a2 2 0 0 1-2 2H6a2 2 0 0 1-2-2V6a2 2 0 0 1 2-2h2"/></svg>
+              <span>Paste Text</span>
+            </button>
+            <button id="adg-mode-upload" type="button" role="tab" aria-selected="false" aria-controls="adg-upload-panel"
+              class="adg-mode-btn">
+              <svg xmlns="http://www.w3.org/2000/svg" width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><path d="m17 8-5-5-5 5"/><path d="M12 3v12"/></svg>
+              <span>Upload PDF/Word</span>
+            </button>
+          </div>
+
+          <button id="adg-clear" type="button" class="adg-composer-clear inline-flex items-center gap-1 px-2 h-6 rounded-md text-xs font-semibold text-mute hover:text-red-600 hover:bg-red-500/10 transition-all cursor-pointer" title="Clear all text">
+            <svg xmlns="http://www.w3.org/2000/svg" width="11" height="11" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><path d="M3 6h18"/><path d="M19 6v14c0 1-1 2-2 2H7c-1 0-2-1-2-2V6"/><path d="M8 6V4c0-1 1-2 2-2h4c1 0 2 1 2 2v2"/></svg>
+            <span>Clear</span>
+          </button>
+        </div>
+
+        <!-- Upload Panel (Local File Import - inside Composer) -->
+        <div id="adg-upload-panel" class="hidden p-4 sm:p-8" role="tabpanel" aria-label="Upload a file">
+          <div
+            id="adg-dropzone"
+            tabindex="0"
+            role="button"
+            aria-label="Drag and drop a PDF or Word file here, or press Enter to browse files"
+            class="adg-dropzone relative overflow-hidden px-6 py-12 text-center outline-none focus-visible:ring-4 focus-visible:ring-link/10 cursor-pointer min-h-[460px] flex flex-col items-center justify-center"
+          >
+            <input id="adg-file-input" type="file" accept=".pdf,.docx,application/pdf,application/vnd.openxmlformats-officedocument.wordprocessingml.document" class="hidden" tabindex="-1" aria-hidden="true" />
+            <div id="adg-drop-inner">
+              <div class="w-12 h-12 mx-auto mb-3 rounded-2xl bg-link/10 text-link flex items-center justify-center">
+                <svg xmlns="http://www.w3.org/2000/svg" width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 14.899A7 7 0 1 1 15.71 8h1.79a4.5 4.5 0 0 1 2.5 8.242"/><path d="M12 12v9"/><path d="m8 17 4-4 4 4"/></svg>
+              </div>
+              <p class="text-sm font-bold text-ink">Drop your document here</p>
+              <p class="text-xs text-mute mt-1.5 max-w-sm mx-auto leading-relaxed">Text, tables and images are extracted directly in your browser — zero external transfer.</p>
+              <div class="flex flex-wrap items-center justify-center gap-1.5 mt-3">
+                <span class="adg-format-chip">PDF Document</span>
+                <span class="adg-format-chip">Word (.docx)</span>
+                <span class="adg-format-chip">25 MB max</span>
+              </div>
+              <div class="flex flex-wrap items-center justify-center gap-2.5 mt-4">
+                <button id="adg-browse" type="button" class="adg-browse-btn">
+                  <svg xmlns="http://www.w3.org/2000/svg" width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><path d="M20 20a2 2 0 0 0 2-2V8a2 2 0 0 0-2-2h-7.9a2 2 0 0 1-1.69-.9L9.6 3.9A2 2 0 0 0 7.93 3H4a2 2 0 0 0-2 2v13a2 2 0 0 0 2 2Z"/></svg>
+                  Browse Files
+                </button>
+                <span class="text-[11px] font-medium text-mute">or drag &amp; drop directly</span>
+              </div>
+            </div>
+            <div id="adg-extracting" class="hidden absolute inset-0 z-10 bg-canvas/80 backdrop-blur-sm flex-col items-center justify-center gap-2">
+              <svg class="animate-spin text-link" width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><path d="M21 12a9 9 0 1 1-6.219-8.56"/></svg>
+              <p class="text-xs font-semibold text-ink">Extracting text locally…</p>
+            </div>
+          </div>
+
+          <!-- Imported file card: filename + stats before generation -->
+          <div id="adg-file-card" class="hidden mt-3 p-3.5 rounded-xl bg-canvas-soft/50 border border-hairline">
+            <div class="flex items-start justify-between gap-3">
+              <div class="flex items-center gap-3 min-w-0">
+                <div class="w-8 h-8 shrink-0 rounded-lg bg-link/10 text-link flex items-center justify-center">
+                  <svg xmlns="http://www.w3.org/2000/svg" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M15 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V7Z"/><path d="M14 2v4a2 2 0 0 0 2 2h4"/></svg>
+                </div>
+                <div class="min-w-0">
+                  <p id="adg-file-name" class="text-xs font-bold text-ink truncate"></p>
+                  <p id="adg-file-meta" class="text-[10.5px] text-mute mt-0.5 tabular-nums"></p>
+                </div>
+              </div>
+              <button id="adg-file-remove" type="button" aria-label="Remove imported file" class="shrink-0 inline-flex items-center gap-1 px-2 py-0.5 rounded-full text-[10px] font-semibold text-mute hover:text-red-600 hover:bg-red-50 dark:hover:bg-red-950/30 transition-all cursor-pointer">
+                <svg xmlns="http://www.w3.org/2000/svg" width="10" height="10" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><path d="M18 6 6 18"/><path d="m6 6 12 12"/></svg>
+                Remove
+              </button>
+            </div>
+            <p class="flex items-center gap-1.5 mt-2 text-[10.5px] font-medium text-emerald-700 dark:text-emerald-400">
+              <svg xmlns="http://www.w3.org/2000/svg" width="11" height="11" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><path d="M21.801 10A10 10 0 1 1 17 3.335"/><path d="m9 11 3 3L22 4"/></svg>
+              Ready to generate — check the extracted stats above.
+            </p>
+          </div>
+
+          <p id="adg-file-warn" class="hidden mt-3 p-3 rounded-lg bg-amber-50 dark:bg-amber-950/30 border border-amber-200 dark:border-amber-900/40 text-amber-800 dark:text-amber-300 text-xs font-medium leading-relaxed" role="status"></p>
+          <p id="adg-file-error" class="hidden mt-3 p-3 rounded-lg bg-red-50 dark:bg-red-950/30 border border-red-200 dark:border-red-900/40 text-red-700 dark:text-red-400 text-xs font-medium leading-relaxed" role="alert"></p>
+        </div>
+
+        <!-- Paste Panel -->
+        <div id="adg-paste-panel" role="tabpanel" aria-label="Paste text">
+          <!-- Restored-draft notification -->
+          <div id="adg-draft-note" class="adg-toggleable adg-draft-note hidden m-2.5" role="status" aria-live="polite">
+            <span class="adg-draft-icon" aria-hidden="true">
+              <svg xmlns="http://www.w3.org/2000/svg" width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M3 7v6h6"/><path d="M21 17a9 9 0 0 0-9-9 9 9 0 0 0-6 2.3L3 13"/></svg>
+            </span>
+            <span class="adg-draft-text">
+              <strong>Draft restored</strong>
+              <span id="adg-draft-meta">from your last session</span>
+            </span>
+            <span class="adg-draft-actions">
+              <button id="adg-draft-keep" type="button" class="adg-draft-btn is-primary" title="Keep this draft and keep editing">Continue</button>
+              <button id="adg-draft-discard" type="button" class="adg-draft-btn is-discard" title="Delete the stored draft and clear the editor">Discard</button>
+            </span>
+          </div>
+
+          <!-- Editor Body -->
+          <div class="adg-composer-body">
+            <textarea
+              id="adg-input"
+              aria-label="Paste your text here"
+              placeholder="Paste or write your document content here…&#10;&#10;Titles, headings, bullet/numbered lists, tables, quotes, chapters and citations are recognized automatically. Both plain text and markdown syntax (#, -, |, >) work seamlessly."
+              class="w-full font-serif text-ink caret-[var(--color-link)] selection:bg-link/20 focus:outline-none"
+            ></textarea>
+          </div>
+
+          <!-- Tool bar: formatting cleanup + structure hints + live counts -->
+          <div class="adg-composer-foot">
+            <button id="adg-clean" type="button" class="adg-foot-btn" title="Clean formatting: collapses extra spaces, fixes list numbering, standardizes headings">
+              <svg xmlns="http://www.w3.org/2000/svg" width="11" height="11" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round" class="text-link"><path d="m12 3-1.912 5.813a2 2 0 0 1-1.275 1.275L3 12l5.813 1.912a2 2 0 0 1 1.275 1.275L12 21l1.912-5.813a2 2 0 0 1 1.275-1.275L21 12l-5.813-1.912a2 2 0 0 1-1.275-1.275L12 3Z"/><path d="M5 3v4"/><path d="M19 17v4"/><path d="M3 5h4"/><path d="M17 19h4"/></svg>
+              <span>Clean text</span>
+            </button>
+            <button id="adg-clean-undo" type="button" class="adg-toggleable hidden adg-foot-btn border-amber-300 dark:border-amber-800 bg-amber-500/10 text-amber-700 dark:text-amber-300 hover:bg-amber-500/15" title="Undo formatting cleanup">
+              <svg xmlns="http://www.w3.org/2000/svg" width="11" height="11" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><path d="M3 7v6h6"/><path d="M21 17a9 9 0 0 0-9-9 9 9 0 0 0-6 2.3L3 13"/></svg>
+              <span>Undo</span>
+            </button>
+            <span id="adg-clean-status" class="hidden text-[10.5px] font-semibold text-mute"></span>
+
+            <span class="adg-composer-hint hidden md:inline-flex items-center gap-1.5 text-xs text-mute">
+              <span class="text-[10px] font-medium text-mute/70">Syntax:</span>
+              <span class="inline-flex items-center gap-1 px-1.5 py-0.5 rounded border border-hairline bg-canvas text-[10px] font-medium text-body"><code class="text-link font-bold">#</code> Heading</span>
+              <span class="inline-flex items-center gap-1 px-1.5 py-0.5 rounded border border-hairline bg-canvas text-[10px] font-medium text-body"><code class="text-link font-bold">-</code> List</span>
+              <span class="inline-flex items-center gap-1 px-1.5 py-0.5 rounded border border-hairline bg-canvas text-[10px] font-medium text-body"><code class="text-link font-bold">|</code> Table</span>
+              <span class="inline-flex items-center gap-1 px-1.5 py-0.5 rounded border border-hairline bg-canvas text-[10px] font-medium text-body"><code class="text-link font-bold">&gt;</code> Quote</span>
+            </span>
+
+            <span class="adg-composer-spacer"></span>
+
+            <span id="adg-stats" class="adg-composer-stats inline-flex items-center gap-1.5 h-6 px-2.5 rounded-full border border-hairline bg-canvas text-xs font-medium text-mute shadow-2xs tabular-nums">
+              <span><b id="adg-stat-words" class="text-ink font-bold">0</b> <span class="text-mute/80 font-normal">words</span></span>
+              <span class="text-hairline-strong/40" aria-hidden="true">·</span>
+              <span><span id="adg-stat-chars" class="text-ink font-semibold">0</span> <span class="text-mute/80 font-normal">chars</span></span>
+            </span>
+          </div>
+        </div>
+      </div>
+
+      <!-- FORMAT PRESETS (Compact Horizontal Selector Bar) -->
+      <div class="rounded-xl border border-hairline bg-canvas p-1.5 sm:p-2 shadow-2xs flex flex-wrap lg:flex-nowrap items-center gap-2">
+        <div class="flex items-center gap-1.5 shrink-0 pl-1.5">
+          <span class="w-5 h-5 rounded-md bg-link/10 text-link flex items-center justify-center shrink-0">
+            <svg xmlns="http://www.w3.org/2000/svg" width="11" height="11" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><path d="M4 20h16a2 2 0 0 0 2-2V8a2 2 0 0 0-2-2h-7.93a2 2 0 0 1-1.66-.9l-.82-1.2A2 2 0 0 0 7.93 3H4a2 2 0 0 0-2 2v13c0 1.1.9 2 2 2Z"/></svg>
+          </span>
+          <h2 class="text-xs font-bold text-ink uppercase tracking-wider">Document Design</h2>
+        </div>
+
+        <!-- 5 Preset Pills -->
+        <div class="flex items-center gap-1.5 flex-1 min-w-0 flex-wrap sm:flex-nowrap" role="radiogroup" aria-label="Document format preset" id="adg-preset-cards-group">
+          {styles.map(s => (
+            <button
+              type="button"
+              class={`adg-preset-card adg-preset-pill flex-1 min-w-[95px] h-9 px-2.5 rounded-lg border border-hairline bg-canvas hover:bg-canvas-soft-2 text-left flex items-center justify-between gap-1.5 transition-all cursor-pointer group ${s.value === 'professional' ? 'is-active' : ''}`}
+              data-style-preset={s.value}
+              role="radio"
+              aria-checked={s.value === 'professional' ? 'true' : 'false'}
+              title={`Apply ${s.label} preset (${s.font})`}
+            >
+              <div class="min-w-0">
+                <span class="adg-preset-pill-title text-xs font-bold text-ink group-hover:text-link transition-colors truncate block leading-tight">{s.label}</span>
+                <span class="text-[9.5px] text-mute truncate block leading-tight mt-0.5">{s.font}</span>
+              </div>
+              <span class={`adg-preset-check w-3.5 h-3.5 rounded-full bg-link text-white flex items-center justify-center shrink-0 shadow-2xs ${s.value === 'professional' ? '' : 'hidden'}`}>
+                <svg xmlns="http://www.w3.org/2000/svg" width="8" height="8" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"><path d="M20 6 9 17l-5-5"/></svg>
+              </span>
+            </button>
+          ))}
+        </div>
+
+        <div class="flex items-center gap-2 shrink-0 ml-auto pl-1 sm:pl-0">
+          <span id="adg-active-preset-hint" class="hidden xl:inline-flex text-[10.5px] font-semibold text-link bg-link/10 rounded-full px-2.5 py-0.5">
+            Active: Professional
+          </span>
+          <button id="adg-view-all-styles-btn" type="button" class="inline-flex items-center gap-1 px-2.5 h-7 rounded-lg border border-hairline bg-canvas hover:bg-canvas-soft-2 text-xs font-semibold text-body hover:text-link transition-all cursor-pointer shadow-2xs shrink-0" title="Compare all styles and typography specifications">
+            <svg xmlns="http://www.w3.org/2000/svg" width="11" height="11" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><path d="M2 12s3-7 10-7 10 7 10 7-3 7-10 7-10-7-10-7Z"/><circle cx="12" cy="12" r="3"/></svg>
+            <span>View All Styles</span>
+          </button>
+        </div>
+      </div>
+
+      <!-- DOCUMENT CONFIGURATION (Collapsible Details, Closed by Default) -->
+      <details id="adg-doc-settings-details" class="group rounded-xl border border-hairline bg-canvas transition-all">
+        <summary class="flex items-center justify-between px-3 py-2 cursor-pointer font-bold text-xs text-ink select-none list-none hover:bg-canvas-soft-2 transition-colors rounded-xl">
+          <span class="flex items-center gap-2">
+            <span class="w-5 h-5 rounded-md bg-link/10 text-link flex items-center justify-center shrink-0">
+              <svg xmlns="http://www.w3.org/2000/svg" width="11" height="11" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><path d="M12.22 2h-.44a2 2 0 0 0-2 2v.18a2 2 0 0 1-1 1.73l-.43.25a2 2 0 0 1-2 0l-.15-.08a2 2 0 0 0-2.73.73l-.22.38a2 2 0 0 0 .73 2.73l.15.1a2 2 0 0 1 1 1.72v.51a2 2 0 0 1-1 1.74l-.15.09a2 2 0 0 0-.73 2.73l.22.38a2 2 0 0 0 2.73.73l.15-.08a2 2 0 0 1 2 0l.43.25a2 2 0 0 1 1 1.73V20a2 2 0 0 0 2 2h.44a2 2 0 0 0 2-2v-.18a2 2 0 0 1 1-1.73l.43-.25a2 2 0 0 1 2 0l.15.08a2 2 0 0 0 2.73-.73l.22-.39a2 2 0 0 0-.73-2.73l-.15-.08a2 2 0 0 1-1-1.74v-.5a2 2 0 0 1 1-1.74l.15-.09a2 2 0 0 0 .73-2.73l-.22-.38a2 2 0 0 0-2.73-.73l-.15.08a2 2 0 0 1-2 0l-.43-.25a2 2 0 0 1-1-1.73V4a2 2 0 0 0-2-2z"/><circle cx="12" cy="12" r="3"/></svg>
+            </span>
+            <h2 class="text-xs font-bold text-ink uppercase tracking-wider inline">Document Configuration</h2>
+            <span class="text-mute font-normal text-[11px] hidden sm:inline">(Type, Paper Size, Document Elements &amp; Advanced)</span>
+          </span>
+          <span class="text-[11px] text-mute flex items-center gap-1.5 font-medium">
+            <span class="group-open:hidden">Customize</span>
+            <span class="hidden group-open:inline">Hide</span>
+            <svg xmlns="http://www.w3.org/2000/svg" width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round" class="text-mute transition-transform duration-200 group-open:rotate-180"><path d="m6 9 6 6 6-6"/></svg>
+          </span>
+        </summary>
+
+        <div class="p-3 sm:p-4 pt-2 border-t border-hairline/60 space-y-3 bg-canvas-soft/30">
+          <!-- Core Configuration Grid -->
+          <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
+            <!-- Group A: Document Type & Local AI Detection -->
+            <div class="p-3 rounded-lg border border-hairline bg-canvas flex flex-col justify-between">
+              <div class="flex items-center justify-between gap-2 mb-1.5">
+                <label for="adg-doc-type" class="text-[11px] font-bold text-ink uppercase tracking-wider">Document Type</label>
+                <!-- AI Detection Badge -->
+                <div id="adg-detect-wrap" class="hidden">
+                  <div class="adg-detect inline-flex flex-wrap items-center gap-1.5">
+                    <span id="adg-detect-badge" class="adg-detect-badge inline-flex items-center gap-1 text-[10px] font-semibold text-link bg-link/10 rounded-full px-2 py-0.5">
+                      <svg xmlns="http://www.w3.org/2000/svg" width="10" height="10" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="10"/><path d="M12 16v-4"/><path d="M12 8h.01"/></svg>
+                      <span id="adg-detect-label">General</span>
+                      <span class="text-mute">·</span>
+                      <span id="adg-detect-conf">0%</span>
+                      <span id="adg-detect-signals" class="adg-detect-signals"></span>
+                    </span>
+                    <button id="adg-detect-apply" type="button" class="adg-detect-apply hidden text-[10px] font-bold text-link hover:underline cursor-pointer">
+                      Use detected
+                    </button>
+                  </div>
+                </div>
+              </div>
+              <div class="adg-field w-full">
+                <select id="adg-doc-type" class="w-full">
+                  {docTypes.map(t => <option value={t.value}>{t.label}</option>)}
+                </select>
+                <svg xmlns="http://www.w3.org/2000/svg" width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><path d="m6 9 6 6 6-6"/></svg>
+              </div>
+              <p class="text-[10.5px] text-mute mt-1.5">Adjusts section classification heuristics, title hierarchy, and content formatting.</p>
+            </div>
+
+            <!-- Group B: Page Setup -->
+            <div class="p-3 rounded-lg border border-hairline bg-canvas flex flex-col justify-between">
+              <div class="flex items-center justify-between gap-2 mb-1.5">
+                <label for="adg-setup-size" class="text-[11px] font-bold text-ink uppercase tracking-wider">Paper Size</label>
+                <span class="text-[10px] text-mute font-medium">Standard Print Dimension</span>
+              </div>
+              <div class="adg-field w-full">
+                <select id="adg-setup-size" aria-label="Paper size" class="w-full">
+                  <option value="a4">A4 (210 × 297 mm) — International Standard</option>
+                  <option value="letter">US Letter (8.5 × 11 in) — North American Standard</option>
+                </select>
+                <svg xmlns="http://www.w3.org/2000/svg" width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><path d="m6 9 6 6 6-6"/></svg>
+              </div>
+              <p class="text-[10.5px] text-mute mt-1.5">Deterministic pagination matches exact physical paper dimensions with zero shift.</p>
+            </div>
+          </div>
+
+          <!-- Group C: Included Document Elements -->
+          <div>
+            <div class="flex items-center justify-between gap-2 mb-1.5">
+              <span class="text-[11px] font-bold text-ink uppercase tracking-wider">Document Elements</span>
+              <span class="text-[10px] text-mute">Toggle automated detection and front-matter generation</span>
+            </div>
+            <div class="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-6 gap-2">
+              {[
+                { id: "adg-opt-cover", label: "Cover Page", desc: "Title & author page", on: false },
+                { id: "adg-opt-toc", label: "Table of Contents", desc: "Auto-synced directory", on: false },
+                { id: "adg-opt-headings", label: "Headings", desc: "H1, H2, H3 hierarchy", on: true },
+                { id: "adg-opt-lists", label: "Lists", desc: "Bullets & numbering", on: true },
+                { id: "adg-opt-tables", label: "Tables", desc: "Data grid formatting", on: true },
+                { id: "adg-opt-quotes", label: "Quotes", desc: "Callouts & citations", on: true },
+              ].map(t => (
+                <label class="adg-toggle-card group p-2.5 rounded-lg border border-hairline bg-canvas hover:bg-canvas-soft-2 transition-all cursor-pointer select-none" for={t.id}>
+                  <div class="flex items-center justify-between gap-1 mb-1">
+                    <span class="adg-toggle-title text-xs font-bold text-ink group-hover:text-link transition-colors truncate">{t.label}</span>
+                    <input id={t.id} type="checkbox" checked={t.on} class="accent-[var(--color-link)] w-3.5 h-3.5 cursor-pointer rounded shrink-0" />
+                  </div>
+                  <span class="text-[10px] text-mute leading-snug">{t.desc}</span>
+                </label>
+              ))}
+            </div>
+          </div>
+
+          <!-- Group D: Collapsible Advanced Settings -->
+          <details id="adg-advanced-settings-details" class="group/adv rounded-lg border border-hairline bg-canvas transition-all">
+            <summary class="flex items-center justify-between p-2.5 cursor-pointer font-semibold text-xs text-ink select-none list-none hover:bg-canvas-soft-2 transition-colors rounded-lg">
+              <span class="flex items-center gap-1.5">
+                <svg xmlns="http://www.w3.org/2000/svg" width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round" class="text-link"><path d="M12.22 2h-.44a2 2 0 0 0-2 2v.18a2 2 0 0 1-1 1.73l-.43.25a2 2 0 0 1-2 0l-.15-.08a2 2 0 0 0-2.73.73l-.22.38a2 2 0 0 0 .73 2.73l.15.1a2 2 0 0 1 1 1.72v.51a2 2 0 0 1-1 1.74l-.15.09a2 2 0 0 0-.73 2.73l.22.38a2 2 0 0 0 2.73.73l.15-.08a2 2 0 0 1 2 0l.43.25a2 2 0 0 1 1 1.73V20a2 2 0 0 0 2 2h.44a2 2 0 0 0 2-2v-.18a2 2 0 0 1 1-1.73l.43-.25a2 2 0 0 1 2 0l.15.08a2 2 0 0 0 2.73-.73l.22-.39a2 2 0 0 0-.73-2.73l-.15-.08a2 2 0 0 1-1-1.74v-.5a2 2 0 0 1 1-1.74l.15-.09a2 2 0 0 0 .73-2.73l-.22-.38a2 2 0 0 0-2.73-.73l-.15.08a2 2 0 0 1-2 0l-.43-.25a2 2 0 0 1-1-1.73V4a2 2 0 0 0-2-2z"/><circle cx="12" cy="12" r="3"/></svg>
+                <span>Advanced Settings</span>
+                <span class="text-mute font-normal text-[11px] hidden sm:inline">(Language, Template sync &amp; Analysis engine)</span>
+              </span>
+              <svg xmlns="http://www.w3.org/2000/svg" width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round" class="text-mute transition-transform duration-200 group-open/adv:rotate-180"><path d="m6 9 6 6 6-6"/></svg>
+            </summary>
+            <div class="p-3 pt-2 border-t border-hairline/60 grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-3">
+              <div>
+                <label for="adg-language" class="block text-[10.5px] font-bold text-mute uppercase tracking-wider mb-1">Document Language</label>
+                <div class="adg-field w-full">
+                  <select id="adg-language" aria-label="Document language" class="w-full">
+                    {languages.map(l => <option value={l.value}>{l.label}</option>)}
+                  </select>
+                  <svg xmlns="http://www.w3.org/2000/svg" width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><path d="m6 9 6 6 6-6"/></svg>
+                </div>
+              </div>
+
+              <div>
+                <label for="adg-style" class="block text-[10.5px] font-bold text-mute uppercase tracking-wider mb-1">Template Style Selector</label>
+                <div class="adg-field w-full">
+                  <select id="adg-style" aria-label="Document template style" class="w-full">
+                    {styles.map(s => <option value={s.value} selected={s.value === "professional"}>{s.label}</option>)}
+                  </select>
+                  <svg xmlns="http://www.w3.org/2000/svg" width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><path d="m6 9 6 6 6-6"/></svg>
+                </div>
+              </div>
+
+              <div class="sm:col-span-2 lg:col-span-1 p-2.5 rounded-lg bg-canvas-soft/50 border border-hairline flex flex-col justify-center">
+                <span class="text-xs font-bold text-ink flex items-center gap-1.5">
+                  <svg xmlns="http://www.w3.org/2000/svg" width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round" class="text-emerald-600"><path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z"/></svg>
+                  Deterministic Local Engine
+                </span>
+                <p class="text-[10.5px] text-mute mt-0.5 leading-relaxed">
+                  Your words are strictly preserved without external AI hallucination.
+                </p>
+              </div>
+            </div>
+          </details>
+        </div>
+      </details>
+
+      <!-- Loading & Error Alerts (in document flow) -->
+      <div id="adg-loading" class="hidden mt-3">
+        <div class="flex items-center gap-3 p-3.5 rounded-xl bg-canvas-soft border border-hairline shadow-xs">
+          <svg class="animate-spin text-link shrink-0" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><path d="M21 12a9 9 0 1 1-6.219-8.56"/></svg>
+          <div>
+            <p id="adg-loading-msg" class="text-xs font-bold text-ink">Analyzing your document locally…</p>
+            <p class="text-[11px] text-mute mt-0.5">Detecting headings, lists, tables, quotes, chapters &amp; references</p>
+          </div>
+        </div>
+      </div>
+
+      <div id="adg-error" class="hidden mt-3 p-3.5 rounded-xl bg-red-50 dark:bg-red-950/30 border border-red-200 dark:border-red-900/40 text-red-700 dark:text-red-400 text-xs font-medium shadow-xs"></div>
+
+    </div>
+  </section>
+
+  <!-- STICKY BOTTOM ACTION BAR (Compact & Sleek) -->
+  <div class="adg-sticky-actionbar">
+    <div class="max-w-7xl mx-auto flex flex-col sm:flex-row items-center justify-between gap-2.5">
+      <!-- Left: Status & Guarantee -->
+      <div class="flex items-center gap-2 text-xs text-mute font-medium">
+        <span class="w-2 h-2 rounded-full bg-emerald-500 shrink-0"></span>
+        <span class="text-ink font-semibold">100% Client-Side</span>
+        <span class="text-hairline-strong/40 hidden sm:inline" aria-hidden="true">·</span>
+        <span class="hidden sm:inline">No servers, zero data transmission</span>
+        <span class="text-hairline-strong/40 hidden md:inline" aria-hidden="true">·</span>
+        <span class="hidden md:inline">Press <kbd class="px-1.5 py-0.5 rounded border border-hairline bg-canvas text-[10px] font-mono font-bold text-body">Ctrl + Enter</kbd> to generate</span>
+      </div>
+
+      <!-- Right: Unified Action Buttons -->
+      <div class="flex items-center gap-2.5 w-full sm:w-auto justify-end">
+        <!-- Preview PDF (Secondary) -->
+        <button
+          id="adg-preview-btn"
+          type="button"
+          class="group flex-1 sm:flex-initial inline-flex items-center justify-center gap-2 px-3 sm:px-5 h-9 sm:h-10 rounded-lg border border-hairline hover:border-link/50 bg-canvas text-body hover:text-link text-xs sm:text-sm font-bold shadow-2xs hover:shadow-xs active:scale-[0.98] transition-all cursor-pointer"
+          title="Open live preview of the generated A4 document"
+        >
+          <svg xmlns="http://www.w3.org/2000/svg" width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round" class="text-mute group-hover:text-link transition-colors"><path d="M2 12s3-7 10-7 10 7 10 7-3 7-10 7-10-7-10-7Z"/><circle cx="12" cy="12" r="3"/></svg>
+          <span>Preview PDF</span>
+        </button>
+
+        <!-- Generate Document (Primary CTA) -->
+        <button
+          id="adg-generate"
+          type="button"
+          class="group flex-1 sm:flex-initial inline-flex items-center justify-center gap-2 px-4 sm:px-7 h-9 sm:h-10 rounded-lg bg-link text-white text-xs sm:text-sm font-bold shadow-md shadow-link/25 hover:bg-link-hover hover:-translate-y-0.5 hover:shadow-lg hover:shadow-link/35 active:translate-y-0 active:scale-[0.98] transition-all cursor-pointer"
+        >
+          <svg xmlns="http://www.w3.org/2000/svg" width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round" class="transition-transform group-hover:rotate-12"><path d="M12 3l1.9 5.7a2 2 0 0 0 1.3 1.3L21 12l-5.8 1.9a2 2 0 0 0-1.3 1.3L12 21l-1.9-5.7a2 2 0 0 0-1.3-1.3L3 12l5.8-1.9a2 2 0 0 0 1.3-1.3L12 3z"/></svg>
+          <span>Generate Document</span>
+        </button>
+      </div>
+    </div>
+  </div>
+
+  <!-- View All Styles Comparison Modal -->
+  <div id="adg-styles-modal" class="adg-styles-modal" role="dialog" aria-modal="true" aria-label="All Document Styles & Typography" aria-hidden="true" style="display:none;">
+    <div class="adg-styles-modal-box p-6 sm:p-8">
+      <div class="flex items-center justify-between pb-4 mb-6 border-b border-hairline">
+        <div>
+          <h3 class="text-xl font-bold text-ink">Document Style &amp; Typography Standards</h3>
+          <p class="text-xs text-mute mt-1">Compare typography, hierarchy, and margins across all 5 publishing presets.</p>
+        </div>
+        <button id="adg-styles-modal-close" type="button" class="w-8 h-8 rounded-lg border border-hairline bg-canvas flex items-center justify-center text-mute hover:text-ink hover:bg-canvas-soft transition-colors cursor-pointer" aria-label="Close modal">
+          <svg xmlns="http://www.w3.org/2000/svg" width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><line x1="18" y1="6" x2="6" y2="18"/><line x1="6" y1="6" x2="18" y2="18"/></svg>
+        </button>
+      </div>
+
+      <div class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4">
+        {styles.map(s => (
+          <div class="p-5 rounded-2xl border border-hairline bg-canvas-soft/30 hover:border-link/40 transition-all flex flex-col justify-between">
+            <div>
+              <div class="flex items-center justify-between gap-2 mb-2">
+                <span class="text-base font-bold text-ink">{s.label}</span>
+                <span class="text-[11px] font-semibold text-link bg-link/10 px-2.5 py-0.5 rounded-full">{s.tag}</span>
+              </div>
+              <p class="text-xs text-body mb-3 leading-relaxed">{s.desc}</p>
+              
+              <div class="p-3.5 rounded-xl border border-hairline bg-canvas mb-4 shadow-2xs">
+                <div class="text-sm font-bold mb-1.5" style={`font-family: ${s.fontFamily}; color: ${s.accent};`}>
+                  {s.sampleHead}
+                </div>
+                <p class="text-[11.5px] text-body line-clamp-3 leading-relaxed opacity-90" style={`font-family: ${s.fontFamily};`}>
+                  {s.sampleBody || "Empirical observations establish a direct correlation between distributed consensus and partition tolerance across node clusters."}
+                </p>
+              </div>
+
+              <dl class="space-y-1.5 text-xs text-mute mb-4">
+                <div class="flex justify-between">
+                  <dt class="font-medium">Typeface:</dt>
+                  <dd class="font-semibold text-ink">{s.font}</dd>
+                </div>
+                <div class="flex justify-between">
+                  <dt class="font-medium">Margins:</dt>
+                  <dd class="font-semibold text-ink">{s.margins}</dd>
+                </div>
+                <div class="flex justify-between">
+                  <dt class="font-medium">Best for:</dt>
+                  <dd class="font-semibold text-ink">{s.tag}</dd>
+                </div>
+              </dl>
+            </div>
+
+            <button
+              type="button"
+              class="w-full py-2.5 rounded-xl border border-link/40 bg-link/5 hover:bg-link hover:text-white text-link text-xs font-bold transition-all cursor-pointer"
+              data-style-preset={s.value}
+            >
+              Apply {s.label} Preset
+            </button>
+          </div>
+        ))}
+      </div>
+    </div>
+  </div>
+
+
+  <!-- Editorial: How it works -->
+  <section class="px-4 sm:px-6 py-8 bg-canvas border-t border-hairline/60">
+    <div class="max-w-7xl mx-auto">
+      <div class="flex items-center gap-3 mb-6">
+        <h3 class="adg-section-label text-xs font-bold text-mute uppercase tracking-widest whitespace-nowrap">How It Works</h3>
+        <div class="h-px w-full bg-hairline"></div>
+      </div>
+      <div class="grid grid-cols-1 md:grid-cols-3 gap-4">
+        <div class="p-5 rounded-2xl bg-canvas-soft border border-hairline/80 shadow-xs hover:border-hairline-strong/60 transition-colors">
+          <div class="w-8 h-8 rounded-lg bg-link/10 text-link font-bold text-xs flex items-center justify-center mb-3">01</div>
+          <h4 class="text-sm font-bold text-ink mb-1">Paste or Upload</h4>
+          <p class="text-xs text-body leading-relaxed">Paste your unformatted notes, research text, or import a PDF / Word document directly.</p>
+        </div>
+        <div class="p-5 rounded-2xl bg-canvas-soft border border-hairline/80 shadow-xs hover:border-hairline-strong/60 transition-colors">
+          <div class="w-8 h-8 rounded-lg bg-link/10 text-link font-bold text-xs flex items-center justify-center mb-3">02</div>
+          <h4 class="text-sm font-bold text-ink mb-1">Automatic Structure</h4>
+          <p class="text-xs text-body leading-relaxed">Local algorithms detect titles, headings, bullet &amp; numbered lists, tables, quotes, and chapters.</p>
+        </div>
+        <div class="p-5 rounded-2xl bg-canvas-soft border border-hairline/80 shadow-xs hover:border-hairline-strong/60 transition-colors">
+          <div class="w-8 h-8 rounded-lg bg-link/10 text-link font-bold text-xs flex items-center justify-center mb-3">03</div>
+          <h4 class="text-sm font-bold text-ink mb-1">Preview &amp; Download</h4>
+          <p class="text-xs text-body leading-relaxed">View your paginated A4 document in the workspace or editor, then export directly to print-perfect PDF.</p>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- Editorial: What gets detected -->
+  <section class="px-4 sm:px-6 py-8">
+    <div class="max-w-7xl mx-auto">
+      <div class="flex items-center gap-3 mb-4">
+        <h3 class="adg-section-label text-xs font-bold text-mute uppercase tracking-widest whitespace-nowrap">What Gets Detected</h3>
+        <div class="h-px w-full bg-hairline"></div>
+      </div>
+      <p class="text-xs sm:text-sm text-body max-w-2xl leading-relaxed mb-5">Smart Document Studio recognizes structure in your text and organizes it into a polished, professional document without changing a single word.</p>
+      <div class="flex flex-wrap items-center gap-2">
+        {detectChips.map((c) => (
+          <span class="adg-chip inline-flex items-center px-3.5 py-1.5 rounded-xl border border-hairline bg-canvas text-xs font-semibold text-body hover:border-link/50 hover:text-link shadow-2xs transition-all">
+            {c}
+          </span>
+        ))}
+      </div>
+    </div>
+  </section>
+
+  <!-- Privacy -->
+  <section class="px-4 sm:px-6 py-8 bg-canvas border-t border-hairline/60">
+    <div class="max-w-7xl mx-auto">
+      <div class="relative overflow-hidden bg-canvas-soft/80 border border-emerald-500/20 rounded-2xl p-5 sm:p-6 flex flex-col sm:flex-row sm:items-center gap-4 shadow-xs">
+        <div class="w-11 h-11 shrink-0 rounded-xl bg-emerald-500/10 text-emerald-600 flex items-center justify-center ring-1 ring-inset ring-emerald-500/20">
+          <svg xmlns="http://www.w3.org/2000/svg" width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z"/></svg>
+        </div>
+        <div class="flex-1 min-w-0">
+          <h4 class="text-base font-bold text-ink">100% Local &amp; Private</h4>
+          <p class="text-xs text-body leading-relaxed mt-0.5">Every keystroke stays on your device — structure detection, pagination, and PDF generation all run in your browser.</p>
+        </div>
+        <div class="flex flex-wrap items-center gap-x-3 gap-y-1.5 shrink-0 text-xs font-semibold text-mute">
+          <span class="inline-flex items-center gap-1.5 text-body"><span class="w-1.5 h-1.5 rounded-full bg-emerald-500"></span>No upload</span>
+          <span class="text-mute/30" aria-hidden="true">·</span>
+          <span class="inline-flex items-center gap-1.5 text-body"><span class="w-1.5 h-1.5 rounded-full bg-emerald-500"></span>No API</span>
+          <span class="text-mute/30" aria-hidden="true">·</span>
+          <span class="inline-flex items-center gap-1.5 text-body"><span class="w-1.5 h-1.5 rounded-full bg-emerald-500"></span>No account required</span>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- FAQ -->
+  <section class="px-4 sm:px-6 py-6">
+    <div class="max-w-7xl mx-auto">
+      <FAQ items={faqItems} />
+    </div>
+  </section>
+
+  <!-- Live PDF Preview Modal -->
+  <div id="adg-pdf-modal" class="adg-pdf-modal" role="dialog" aria-modal="true" aria-label="PDF Document Preview" aria-hidden="true" style="display:none;">
+    <!-- Top Control Bar -->
+    <div class="adg-pdf-bar">
+      <!-- Left: Title & Page Meta -->
+      <div class="flex items-center gap-3 min-w-0">
+        <div class="w-8 h-8 rounded-lg bg-link/10 text-link flex items-center justify-center shrink-0">
+          <svg xmlns="http://www.w3.org/2000/svg" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"/><polyline points="14 2 14 8 20 8"/><line x1="16" y1="13" x2="8" y2="13"/><line x1="16" y1="17" x2="8" y2="17"/></svg>
+        </div>
+        <div class="min-w-0">
+          <div class="flex items-center gap-2">
+            <span class="text-xs font-bold text-ink uppercase tracking-wider font-mono">PDF Preview</span>
+            <span id="adg-modal-sync-badge" class="hidden sm:inline-flex items-center gap-1 px-2 py-0.5 rounded-full text-[10px] font-bold text-emerald-700 dark:text-emerald-400 bg-emerald-500/10 border border-emerald-500/20">
+              <span class="w-1.5 h-1.5 rounded-full bg-emerald-500"></span>Synced
+            </span>
+          </div>
+          <p id="adg-modal-meta" class="text-[11px] text-mute font-medium truncate mt-0.5 tabular-nums">0 pages · 0 words</p>
+        </div>
+      </div>
+
+      <!-- Center: Zoom controls & Fit to Page -->
+      <div class="flex items-center gap-1 sm:gap-2">
+        <div class="inline-flex items-center gap-0.5 bg-canvas border border-hairline rounded-lg p-0.5 shadow-2xs">
+          <button id="adg-modal-zoom-out" type="button" class="w-7 h-7 inline-flex items-center justify-center rounded-md text-mute hover:text-ink hover:bg-canvas-soft-2 transition-all cursor-pointer" title="Zoom out">
+            <svg xmlns="http://www.w3.org/2000/svg" width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><line x1="5" y1="12" x2="19" y2="12"/></svg>
+          </button>
+          <span id="adg-modal-zoom-label" class="text-[11px] font-bold text-ink px-1.5 tabular-nums min-w-[42px] text-center select-none">100%</span>
+          <button id="adg-modal-zoom-in" type="button" class="w-7 h-7 inline-flex items-center justify-center rounded-md text-mute hover:text-ink hover:bg-canvas-soft-2 transition-all cursor-pointer" title="Zoom in">
+            <svg xmlns="http://www.w3.org/2000/svg" width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><line x1="12" y1="5" x2="12" y2="19"/><line x1="5" y1="12" x2="19" y2="12"/></svg>
+          </button>
+        </div>
+        <button id="adg-modal-fit" type="button" class="inline-flex items-center gap-1.5 h-8 px-2.5 sm:px-3 rounded-lg border border-hairline bg-canvas text-xs font-semibold text-body hover:text-link hover:border-link/40 hover:bg-link/5 transition-all shadow-2xs cursor-pointer" title="Fit to page">
+          <svg xmlns="http://www.w3.org/2000/svg" width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><path d="M15 3h6v6"/><path d="M9 21H3v-6"/><path d="M21 3l-7 7"/><path d="M3 21l7-7"/></svg>
+          <span class="hidden sm:inline">Fit Page</span>
+        </button>
+      </div>
+
+      <!-- Right: Actions & Close -->
+      <div class="flex items-center gap-2">
+        <button id="adg-modal-download" type="button" class="inline-flex items-center gap-1.5 h-8 px-3.5 rounded-lg bg-link text-white text-xs font-bold shadow-xs hover:bg-link-hover active:scale-[0.98] transition-all cursor-pointer" title="Download PDF">
+          <svg xmlns="http://www.w3.org/2000/svg" width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><polyline points="7 10 12 15 17 10"/><line x1="12" y1="15" x2="12" y2="3"/></svg>
+          <span class="hidden sm:inline">Download PDF</span>
+        </button>
+        <button id="adg-modal-close" type="button" class="inline-flex items-center justify-center w-8 h-8 rounded-lg border border-hairline bg-canvas text-mute hover:text-ink hover:bg-canvas-soft-2 transition-all cursor-pointer" aria-label="Close preview" title="Close (Esc)">
+          <svg xmlns="http://www.w3.org/2000/svg" width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><line x1="18" y1="6" x2="6" y2="18"/><line x1="6" y1="6" x2="18" y2="18"/></svg>
+        </button>
+      </div>
+    </div>
+
+    <!-- Secondary Settings Subbar -->
+    <div class="adg-pdf-subbar">
+      <span class="text-[10px] font-bold text-mute uppercase tracking-wider font-mono mr-1 hidden sm:inline">Settings:</span>
+      <div class="adg-field">
+        <label for="adg-modal-size">Page</label>
+        <select id="adg-modal-size" aria-label="Paper size">
+          <option value="a4">A4</option>
+          <option value="letter">US Letter</option>
+        </select>
+        <svg xmlns="http://www.w3.org/2000/svg" width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><path d="m6 9 6 6 6-6"/></svg>
+      </div>
+      <div class="adg-field">
+        <label for="adg-modal-style">Style</label>
+        <select id="adg-modal-style" aria-label="Document template style">
+          {styles.map(s => <option value={s.value} selected={s.value === "professional"}>{s.label}</option>)}
+        </select>
+        <svg xmlns="http://www.w3.org/2000/svg" width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><path d="m6 9 6 6 6-6"/></svg>
+      </div>
+      <div class="adg-field">
+        <label for="adg-modal-language">Language</label>
+        <select id="adg-modal-language" aria-label="Document language">
+          {languages.map(l => <option value={l.value}>{l.label}</option>)}
+        </select>
+        <svg xmlns="http://www.w3.org/2000/svg" width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><path d="m6 9 6 6 6-6"/></svg>
+      </div>
+      <span class="w-px h-5 bg-hairline mx-1 hidden sm:inline" aria-hidden="true"></span>
+      <label class="adg-opt-chip inline-flex items-center gap-1.5 h-8 px-2.5 rounded-lg text-xs font-semibold cursor-pointer select-none">
+        <input id="adg-modal-opt-cover" type="checkbox" class="accent-[var(--color-link)] w-3.5 h-3.5 cursor-pointer" />
+        <span class="leading-none">Cover</span>
+      </label>
+      <label class="adg-opt-chip inline-flex items-center gap-1.5 h-8 px-2.5 rounded-lg text-xs font-semibold cursor-pointer select-none">
+        <input id="adg-modal-opt-toc" type="checkbox" class="accent-[var(--color-link)] w-3.5 h-3.5 cursor-pointer" />
+        <span class="leading-none">TOC</span>
+      </label>
+      <span class="adg-composer-spacer"></span>
+      <button id="adg-modal-generate" type="button" class="inline-flex items-center gap-1.5 text-xs font-semibold text-link hover:underline cursor-pointer" title="Go to document workspace">
+        <span>Open in Workspace</span>
+        <svg xmlns="http://www.w3.org/2000/svg" width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><path d="M5 12h14"/><path d="m12 5 7 7-7 7"/></svg>
+      </button>
+    </div>
+
+    <!-- Pages Viewport -->
+    <div id="adg-pdf-viewport" class="adg-pdf-viewport">
+      <div id="adg-modal-loading" class="hidden flex flex-col items-center justify-center gap-2.5 py-24 text-center">
+        <svg class="animate-spin text-link" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><path d="M21 12a9 9 0 1 1-6.219-8.56"/></svg>
+        <p class="text-xs font-semibold text-ink">Rendering PDF preview…</p>
+      </div>
+      <div id="adg-modal-pages" class="adg-pdf-stage"></div>
+    </div>
+  </div>
+
+  <script src="/src/scripts/ai-document-generator.ts"></script>
+</Layout>

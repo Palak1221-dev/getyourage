@@ -1,0 +1,634 @@
+---
+import Layout from "../../layouts/Layout.astro";
+import DocHeader from "../../components/ai-document/DocHeader.astro";
+---
+
+<Layout
+  title="Document Workspace – Smart Document Studio | Tooltails"
+  description="Generated-document workspace for Smart Document Studio. Browse the outline, jump between sections, preview the PDF, and download it — 100% local."
+  robots="noindex"
+  hideHeader
+  hideFooter
+  privacy
+>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Lato:ital,wght@0,300;0,400;0,700;1,400&family=Open+Sans:ital,wght@0,400;0,600;0,700;1,400&family=Roboto:ital,wght@0,400;0,500;0,700;1,400&display=swap" rel="stylesheet" />
+
+  <style is:global>
+    html, body { height: 100%; overflow: hidden; }
+    .adg-ws-app { display: flex; flex-direction: column; height: 100vh; background: var(--color-canvas); }
+
+    /* ================= TOP: shared document header =================
+       Rendered by src/components/ai-document/DocHeader.astro (same bar on
+       all three routes): back · step nav · document title · save status. */
+
+    /* ================= LEFT: collapsible outline & intelligence ================= */
+    .adg-ws-body { display: flex; flex: 1; min-height: 0; position: relative; }
+    .adg-ws-progress-wrap {
+      position: absolute; top: 0; left: 0; right: 0; height: 3px;
+      background: rgba(0, 0, 0, 0.03); z-index: 50; pointer-events: none;
+    }
+    .adg-ws-progress-bar {
+      height: 100%; width: 0%;
+      background: linear-gradient(90deg, #2563eb 0%, #3b82f6 50%, #60a5fa 100%);
+      transition: width 0.08s ease-out;
+    }
+    .adg-ws-outline {
+      width: 280px; flex-shrink: 0; display: flex; flex-direction: column;
+      border-right: 1px solid var(--color-hairline); background: var(--color-canvas);
+      min-height: 0; transition: width .18s ease, margin-left .18s ease;
+    }
+    .adg-ws-outline.adg-ws-collapsed { width: 0; margin-left: 0; border-right: none; overflow: hidden; }
+    .adg-ws-side-tabs {
+      padding: 6px 6px 6px; display: flex; align-items: center; gap: 3px;
+      border-bottom: 1px solid var(--color-hairline); background: var(--color-canvas); flex-shrink: 0;
+    }
+    .adg-ws-side-tab {
+      height: 28px; border-radius: 6px; border: 1px solid transparent;
+      background: transparent; font-size: 11px; font-weight: 650; color: var(--color-mute);
+      cursor: pointer; transition: all .14s ease; display: inline-flex; align-items: center; justify-content: center;
+      padding: 0 7px; flex: 1; min-width: 0;
+    }
+    .adg-ws-side-tab:hover { background: var(--color-canvas-soft-2); color: var(--color-ink); }
+    .adg-ws-side-tab.active {
+      background: var(--color-canvas-soft-2); color: var(--color-ink);
+      border-color: var(--color-hairline); font-weight: 750; box-shadow: 0 1px 2px rgba(0, 0, 0, 0.04);
+    }
+    .adg-ws-side-count {
+      font-size: 9.5px; font-weight: 750; color: var(--color-link);
+      background: rgba(37, 99, 235, 0.08); border-radius: 999px; padding: 1px 5px; margin-left: 4px;
+      font-variant-numeric: tabular-nums;
+    }
+    .adg-ws-health-chip {
+      font-size: 9px; font-weight: 800; color: #059669;
+      background: rgba(16, 185, 129, 0.12); border-radius: 999px; padding: 1px 5px; margin-left: 4px;
+      font-variant-numeric: tabular-nums;
+    }
+    .adg-ws-outline-toggle {
+      display: inline-flex; align-items: center; justify-content: center; width: 26px; height: 26px;
+      border-radius: 6px; border: 1px solid transparent; background: transparent; color: var(--color-mute); cursor: pointer;
+      transition: all .15s ease; flex-shrink: 0;
+    }
+    .adg-ws-outline-toggle:hover { background: var(--color-canvas-soft-2); border-color: var(--color-hairline); color: var(--color-ink); }
+
+    .adg-ws-outline-scroll {
+      flex: 1; overflow-y: auto; padding: 6px 10px 18px; min-height: 0;
+      overscroll-behavior: contain; scrollbar-width: thin; display: none;
+    }
+    .adg-ws-outline-scroll.active { display: block; }
+    .adg-ws-outline-scroll::-webkit-scrollbar { width: 5px; }
+    .adg-ws-outline-scroll::-webkit-scrollbar-thumb { background: var(--color-hairline); border-radius: 999px; }
+
+    /* Thumbnails tab */
+    .adg-ws-thumbs {
+      flex: 1; overflow-y: auto; padding: 14px 10px 24px; min-height: 0;
+      display: none; flex-direction: column; gap: 14px; align-items: center;
+    }
+    .adg-ws-thumbs.active { display: flex; }
+    .adg-ws-thumbs::-webkit-scrollbar { width: 5px; }
+    .adg-ws-thumbs::-webkit-scrollbar-thumb { background: var(--color-hairline); border-radius: 999px; }
+    .adg-ws-thumb {
+      position: relative; display: block; border: none; background: transparent; padding: 0; cursor: pointer;
+      border-radius: 6px; transition: transform .18s ease; flex-shrink: 0;
+    }
+    .adg-ws-thumb:hover { transform: translateY(-2px); }
+    .adg-ws-thumb-frame {
+      overflow: hidden; border: 1px solid var(--color-hairline); border-radius: 6px;
+      background: #fff; box-shadow: 0 1px 3px rgba(0, 0, 0, .04), 0 4px 8px -2px rgba(0, 0, 0, 0.03);
+      pointer-events: none; position: relative; display: block;
+      transition: border-color .18s ease, box-shadow .18s ease;
+    }
+    .adg-ws-thumb:hover .adg-ws-thumb-frame {
+      box-shadow: 0 4px 12px rgba(0, 0, 0, .08);
+      border-color: var(--color-hairline-strong);
+    }
+    .adg-ws-thumb.active .adg-ws-thumb-frame {
+      border-color: var(--color-link);
+      box-shadow: 0 0 0 2px rgba(37, 99, 235, .40), 0 4px 16px rgba(37, 99, 235, .16);
+    }
+    .adg-ws-thumb-num {
+      position: absolute; bottom: 6px; right: 7px; z-index: 2;
+      font-size: 9.5px; font-weight: 750; color: #fff; background: rgba(15, 23, 42, .75);
+      backdrop-filter: blur(4px); -webkit-backdrop-filter: blur(4px);
+      padding: 1.5px 7px; border-radius: 999px; pointer-events: none;
+      box-shadow: 0 1px 3px rgba(0, 0, 0, 0.2);
+    }
+
+    /* Inspect tab */
+    .adg-ws-inspect-panel {
+      flex: 1; overflow-y: auto; padding: 14px 12px 32px; min-height: 0;
+      display: none; flex-direction: column; gap: 12px;
+    }
+    .adg-ws-inspect-panel.active { display: flex; }
+    .adg-ws-inspect-panel::-webkit-scrollbar { width: 5px; }
+    .adg-ws-inspect-panel::-webkit-scrollbar-thumb { background: var(--color-hairline); border-radius: 999px; }
+
+    .adg-ws-score-card {
+      background: var(--color-canvas); border: 1px solid var(--color-hairline);
+      border-radius: 12px; padding: 12px 14px;
+      box-shadow: 0 1px 3px rgba(0, 0, 0, 0.02); display: flex; align-items: center; gap: 12px;
+    }
+    .adg-ws-score-circle {
+      width: 44px; height: 44px; border-radius: 50%;
+      display: flex; flex-direction: column; align-items: center; justify-content: center;
+      background: rgba(37, 99, 235, 0.08); border: 2px solid var(--color-link);
+      color: var(--color-link); font-size: 15px; font-weight: 800;
+      flex-shrink: 0; font-variant-numeric: tabular-nums;
+    }
+    .adg-ws-score-info { min-width: 0; flex: 1; }
+    .adg-ws-score-title { font-size: 12px; font-weight: 700; color: var(--color-ink); margin-bottom: 2px; }
+    .adg-ws-score-sub { font-size: 11px; color: var(--color-mute); line-height: 1.4; }
+
+    .adg-ws-inspect-section {
+      background: var(--color-canvas); border: 1px solid var(--color-hairline);
+      border-radius: 12px; padding: 12px; display: flex; flex-direction: column; gap: 8px;
+    }
+    .adg-ws-inspect-heading {
+      font-size: 10px; font-weight: 750; text-transform: uppercase; letter-spacing: 0.06em;
+      color: var(--color-mute);
+    }
+    .adg-ws-stat-grid {
+      display: grid; grid-template-columns: 1fr 1fr; gap: 6px;
+    }
+    .adg-ws-stat-item {
+      background: var(--color-canvas-soft-2); border-radius: 8px; padding: 6px 8px;
+    }
+    .adg-ws-stat-val { font-size: 13px; font-weight: 750; color: var(--color-ink); font-variant-numeric: tabular-nums; }
+    .adg-ws-stat-lbl { font-size: 9.5px; color: var(--color-mute); font-weight: 600; text-transform: uppercase; letter-spacing: 0.04em; }
+
+    .adg-ws-check-row {
+      display: flex; align-items: center; gap: 8px; font-size: 11.5px; padding: 4px 0;
+      border-bottom: 1px solid var(--color-hairline);
+    }
+    .adg-ws-check-row:last-child { border-bottom: none; }
+    .adg-ws-check-badge {
+      font-size: 9.5px; font-weight: 750; border-radius: 999px; padding: 1px 6px; flex-shrink: 0;
+    }
+    .adg-ws-check-badge.good { background: rgba(16, 185, 129, 0.12); color: #059669; }
+    .adg-ws-check-badge.warn { background: rgba(245, 158, 11, 0.14); color: #b45309; }
+    .adg-ws-check-badge.info { background: rgba(37, 99, 235, 0.12); color: #2563eb; }
+    .adg-ws-check-msg { color: var(--color-body); flex: 1; line-height: 1.35; }
+
+    /* Outline items — navigation, not document content */
+    .adg-ws-ol { list-style: none; margin: 0; padding: 0; }
+    .adg-ws-ol .adg-ws-ol {
+      margin-left: 12px;
+      border-left: 1px solid var(--color-hairline);
+      padding-left: 4px;
+      transition: all .18s ease;
+    }
+    .adg-ws-ol-li { list-style: none; position: relative; }
+    .adg-ws-ol-row { display: flex; align-items: center; width: 100%; border-radius: 6px; position: relative; }
+    .adg-ws-ol-chevron {
+      width: 20px; height: 20px; flex-shrink: 0; border: none; background: transparent;
+      color: var(--color-mute); display: inline-flex; align-items: center; justify-content: center;
+      cursor: pointer; border-radius: 4px; transition: transform .18s ease, color .14s ease;
+      padding: 0; margin-left: 2px;
+    }
+    .adg-ws-ol-chevron:hover { color: var(--color-ink); background: rgba(0, 0, 0, .04); }
+    .adg-ws-ol-chevron svg { transition: transform .18s ease; }
+    .adg-ws-ol-li.adg-ws-ol-collapsed > .adg-ws-ol-row .adg-ws-ol-chevron svg {
+      transform: rotate(-90deg);
+    }
+    .adg-ws-ol-li.adg-ws-ol-collapsed > .adg-ws-ol {
+      display: none;
+    }
+    .adg-ws-ol-li.adg-ws-ol-active > .adg-ws-ol { border-left-color: var(--color-link); }
+    .adg-ws-ol-btn {
+      display: flex; align-items: baseline; gap: 7px; flex: 1; min-width: 0; text-align: left;
+      padding: 6px 8px; border-radius: 6px; border: none; background: transparent;
+      font: inherit; font-size: 12.5px; line-height: 1.4; color: var(--color-body);
+      cursor: pointer; position: relative; overflow: hidden;
+      transition: all .15s ease;
+    }
+    .adg-ws-ol-btn:hover { background: var(--color-canvas-soft-2); color: var(--color-ink); }
+    .adg-ws-ol-num {
+      flex-shrink: 0; min-width: 20px; text-align: right;
+      font-size: 10px; font-weight: 750; font-variant-numeric: tabular-nums;
+      color: var(--color-mute); letter-spacing: .02em;
+    }
+    .adg-ws-ol-label { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; display: block; }
+    .adg-ws-ol-l1 > .adg-ws-ol-label { font-weight: 650; color: var(--color-ink); }
+    .adg-ws-ol-l2 > .adg-ws-ol-label { font-weight: 500; color: var(--color-body); }
+    .adg-ws-ol-l3 > .adg-ws-ol-label { font-weight: 450; color: var(--color-mute); }
+    .adg-ws-ol-li.adg-ws-ol-active > .adg-ws-ol-row > .adg-ws-ol-btn,
+    .adg-ws-ol-li.adg-ws-ol-active > .adg-ws-ol-btn {
+      background: rgba(37, 99, 235, 0.08); color: var(--color-link); font-weight: 650;
+    }
+    .adg-ws-ol-li.adg-ws-ol-active > .adg-ws-ol-row > .adg-ws-ol-btn .adg-ws-ol-label,
+    .adg-ws-ol-li.adg-ws-ol-active > .adg-ws-ol-btn .adg-ws-ol-label,
+    .adg-ws-ol-li.adg-ws-ol-active > .adg-ws-ol-row > .adg-ws-ol-btn .adg-ws-ol-num,
+    .adg-ws-ol-li.adg-ws-ol-active > .adg-ws-ol-btn .adg-ws-ol-num {
+      color: var(--color-link); font-weight: 700;
+    }
+    .adg-ws-ol-li.adg-ws-ol-active > .adg-ws-ol-row > .adg-ws-ol-btn::before,
+    .adg-ws-ol-li.adg-ws-ol-active > .adg-ws-ol-btn::before {
+      content: ''; position: absolute; left: 0; top: 4px; bottom: 4px; width: 3px;
+      border-radius: 0 3px 3px 0; background: var(--color-link);
+    }
+    .adg-ws-ol-empty { padding: 10px 10px; font-size: 12px; color: var(--color-mute); }
+
+    /* Outline toolbar: search + expand/collapse */
+    .adg-ws-ol-toolbar {
+      padding: 8px 10px; border-bottom: 1px solid var(--color-hairline);
+      background: var(--color-canvas); display: flex; flex-direction: column; gap: 6px;
+      flex-shrink: 0;
+    }
+    .adg-ws-ol-search-wrap {
+      display: flex; align-items: center; gap: 6px; position: relative;
+      background: var(--color-canvas-soft-2); border: 1px solid var(--color-hairline);
+      border-radius: 6px; padding: 0 8px; height: 26px;
+      transition: border-color .15s ease, box-shadow .15s ease;
+    }
+    .adg-ws-ol-search-wrap:focus-within {
+      border-color: var(--color-link); box-shadow: 0 0 0 2px rgba(37, 99, 235, 0.12);
+      background: var(--color-canvas);
+    }
+    .adg-ws-ol-search-icon { color: var(--color-mute); flex-shrink: 0; }
+    .adg-ws-ol-search-input {
+      flex: 1; min-width: 0; border: none; outline: none; background: transparent;
+      font-size: 11px; font-weight: 550; color: var(--color-ink);
+    }
+    .adg-ws-ol-search-input::placeholder { color: var(--color-mute); }
+    .adg-ws-ol-search-clear {
+      border: none; background: transparent; color: var(--color-mute); font-size: 10px;
+      cursor: pointer; padding: 2px; line-height: 1; border-radius: 3px;
+    }
+    .adg-ws-ol-search-clear:hover { color: var(--color-ink); }
+    .adg-ws-ol-search-clear.hidden { display: none; }
+    .adg-ws-ol-actions {
+      display: flex; align-items: center; justify-content: space-between;
+    }
+    .adg-ws-ol-match-count { font-size: 10px; color: var(--color-mute); font-weight: 600; }
+    .adg-ws-ol-btns { display: flex; align-items: center; gap: 4px; }
+    .adg-ws-ol-mini-btn {
+      font-size: 10px; font-weight: 650; color: var(--color-mute); background: transparent;
+      border: 1px solid transparent; border-radius: 4px; padding: 1px 6px; cursor: pointer;
+      transition: all .12s ease;
+    }
+    .adg-ws-ol-mini-btn:hover { background: var(--color-canvas-soft-2); border-color: var(--color-hairline); color: var(--color-ink); }
+    .adg-ws-ol-highlight { background: rgba(245, 158, 11, 0.28); color: var(--color-ink); border-radius: 2px; padding: 0 2px; }
+
+    /* ================= CENTER: document canvas ================= */
+    .adg-ws-preview {
+      flex: 1; overflow: auto; min-width: 0;
+      background: color-mix(in srgb, var(--color-canvas-soft) 85%, var(--color-canvas-soft-2));
+      display: flex; flex-direction: column; align-items: center;
+      gap: 32px; padding: 44px 24px 100px;
+      scroll-behavior: smooth;
+    }
+    .adg-ws-preview::-webkit-scrollbar { width: 10px; height: 10px; }
+    .adg-ws-preview::-webkit-scrollbar-thumb { background: var(--color-hairline); border-radius: 999px; }
+    .adg-ws-preview .adg-page {
+      box-shadow: 0 2px 4px rgba(0, 0, 0, 0.03), 0 8px 24px -4px rgba(0, 0, 0, 0.07), 0 24px 48px -12px rgba(0, 0, 0, 0.06);
+      border: 1px solid rgba(0, 0, 0, 0.06);
+      border-radius: 3px;
+      flex-shrink: 0;
+      margin-left: auto;
+      margin-right: auto;
+      transition: box-shadow .2s ease, transform .2s ease;
+    }
+    :root[data-theme="dark"] .adg-ws-preview .adg-page {
+      box-shadow: 0 4px 24px rgba(0, 0, 0, 0.6);
+      border-color: rgba(255, 255, 255, 0.08);
+    }
+    .adg-toc-highlight { background: rgba(245, 158, 11, 0.14) !important; outline: 2px solid #f59e0b; outline-offset: 1px; border-radius: 6px; box-shadow: 0 0 0 6px rgba(245, 158, 11, 0.16); transition: background 0.4s ease; }
+
+    /* Page Grid mode */
+    .adg-ws-preview.adg-ws-grid-mode {
+      display: grid !important;
+      grid-template-columns: repeat(auto-fill, minmax(280px, 1fr)) !important;
+      justify-items: center !important;
+      align-items: start !important;
+      gap: 28px 20px !important;
+      padding: 36px 24px 120px !important;
+    }
+    .adg-ws-preview.adg-ws-grid-mode .adg-page {
+      cursor: pointer;
+      box-shadow: 0 4px 12px rgba(0, 0, 0, 0.06);
+      max-width: 100%;
+      max-height: 420px;
+      overflow: hidden;
+      transform-origin: top center;
+    }
+    .adg-ws-preview.adg-ws-grid-mode .adg-page:hover {
+      transform: translateY(-4px);
+      box-shadow: 0 12px 28px rgba(0, 0, 0, 0.12), 0 0 0 2px var(--color-link);
+    }
+
+    /* Focus / reading mode */
+    .adg-ws-app.adg-ws-focus-mode .adg-hd { display: none !important; }
+    .adg-ws-app.adg-ws-focus-mode .adg-ws-outline { display: none !important; }
+    .adg-ws-app.adg-ws-focus-mode .adg-ws-dock { display: none !important; }
+    .adg-ws-app.adg-ws-focus-mode .adg-ws-preview { padding: 40px 20px 80px; }
+    .adg-ws-focus-exit-btn {
+      position: fixed; top: 18px; right: 24px; z-index: 60;
+      display: none; align-items: center; gap: 6px;
+      padding: 6px 14px; border-radius: 999px;
+      border: 1px solid var(--color-hairline); background: color-mix(in srgb, var(--color-canvas) 92%, transparent);
+      backdrop-filter: blur(12px); -webkit-backdrop-filter: blur(12px);
+      color: var(--color-ink); font-size: 11.5px; font-weight: 650;
+      cursor: pointer; box-shadow: 0 4px 16px rgba(0, 0, 0, 0.08);
+      transition: all .16s ease;
+    }
+    .adg-ws-app.adg-ws-focus-mode .adg-ws-focus-exit-btn { display: inline-flex; }
+    .adg-ws-focus-exit-btn:hover { background: var(--color-canvas-soft-2); border-color: var(--color-hairline-strong); transform: translateY(-0.5px); }
+
+    /* ================= BOTTOM: floating navigation dock ================= */
+    .adg-ws-dock {
+      position: fixed;
+      bottom: 24px;
+      left: 50%;
+      transform: translateX(-50%);
+      z-index: 35;
+      display: flex;
+      align-items: center;
+      gap: 3px;
+      padding: 3px 8px;
+      border-radius: 999px;
+      background: color-mix(in srgb, var(--color-canvas) 92%, transparent);
+      backdrop-filter: blur(14px);
+      -webkit-backdrop-filter: blur(14px);
+      border: 1px solid var(--color-hairline);
+      box-shadow: 0 4px 6px -1px rgba(0, 0, 0, 0.05), 0 12px 28px -4px rgba(0, 0, 0, 0.10);
+      transition: opacity .2s ease, transform .2s ease;
+    }
+    .adg-ws-dock-group { display: inline-flex; align-items: center; gap: 2px; }
+    .adg-ws-dock-btn {
+      width: 28px; height: 28px; border-radius: 999px; border: 1px solid transparent;
+      background: transparent; color: var(--color-body); font-size: 14px; font-weight: 700;
+      cursor: pointer; display: inline-flex; align-items: center; justify-content: center;
+      transition: all .14s cubic-bezier(0.16, 1, 0.3, 1);
+    }
+    .adg-ws-dock-btn:hover { background: var(--color-canvas-soft-2); color: var(--color-ink); border-color: var(--color-hairline); transform: translateY(-0.5px); }
+    .adg-ws-dock-btn:active { transform: translateY(0.5px) scale(0.96); }
+    .adg-ws-dock-page {
+      font-size: 11.5px; font-weight: 650; color: var(--color-ink); padding: 0 8px;
+      white-space: nowrap; font-variant-numeric: tabular-nums; user-select: none;
+    }
+    .adg-ws-dock-zoom-btn {
+      height: 26px; padding: 0 8px; border-radius: 999px; border: 1px solid transparent;
+      background: transparent; font-size: 11.5px; font-weight: 650; color: var(--color-mute);
+      cursor: pointer; display: inline-flex; align-items: center; justify-content: center;
+      transition: all .14s ease; font-variant-numeric: tabular-nums;
+    }
+    .adg-ws-dock-zoom-btn:hover { background: var(--color-canvas-soft-2); color: var(--color-ink); }
+    .adg-ws-dock-sep { width: 1px; height: 16px; background: var(--color-hairline); margin: 0 4px; flex-shrink: 0; }
+
+    /* ================= PDF preview overlay ================= */
+    .adg-ws-pdf-overlay { position: fixed; inset: 0; z-index: 50; background: var(--color-canvas-soft); display: none; flex-direction: column; }
+    .adg-ws-pdf-overlay.open { display: flex; }
+    .adg-ws-pdf-bar {
+      display: flex; align-items: center; gap: 8px; padding: 0 16px; height: 52px; flex-shrink: 0;
+      border-bottom: 1px solid var(--color-hairline); background: color-mix(in srgb, var(--color-canvas) 95%, transparent);
+      backdrop-filter: blur(12px); -webkit-backdrop-filter: blur(12px);
+    }
+    .adg-ws-pdf-pages { flex: 1; overflow: auto; padding: 40px 24px 72px; display: flex; flex-direction: column; align-items: center; gap: 28px; }
+    .adg-ws-pdf-pages .adg-page {
+      box-shadow: 0 1px 3px rgba(0, 0, 0, 0.04), 0 8px 24px -4px rgba(0, 0, 0, 0.08), 0 20px 48px -10px rgba(0, 0, 0, 0.06);
+      border: 1px solid rgba(0, 0, 0, 0.05); border-radius: 2px; flex-shrink: 0;
+    }
+    :root[data-theme="dark"] .adg-ws-pdf-pages .adg-page {
+      box-shadow: 0 4px 24px rgba(0, 0, 0, 0.6); border-color: rgba(255, 255, 255, 0.08);
+    }
+    .adg-ws-pdf-pages::-webkit-scrollbar { width: 10px; height: 10px; }
+    .adg-ws-pdf-pages::-webkit-scrollbar-thumb { background: var(--color-hairline); border-radius: 999px; }
+
+    /* ================= Empty state ================= */
+    .adg-ws-empty { flex: 1; display: none; align-items: center; justify-content: center; padding: 48px 24px; min-height: 0; }
+    .adg-ws-empty.open { display: flex; }
+    .adg-ws-empty-inner {
+      max-width: 400px; text-align: center;
+      background: var(--color-canvas);
+      border: 1px solid var(--color-hairline);
+      border-radius: 20px;
+      padding: 38px 28px;
+      box-shadow: 0 4px 20px -4px rgba(0, 0, 0, 0.04), 0 16px 40px -8px rgba(0, 0, 0, 0.03);
+    }
+    .adg-ws-empty-icon {
+      width: 50px; height: 50px; margin: 0 auto 16px; border-radius: 14px;
+      background: rgba(37, 99, 235, 0.08); color: var(--color-link);
+      display: flex; align-items: center; justify-content: center;
+      border: 1px solid rgba(37, 99, 235, 0.16);
+    }
+    .adg-ws-empty h2 { font-size: 17px; font-weight: 750; color: var(--color-ink); margin: 0 0 8px; }
+    .adg-ws-empty p { font-size: 13px; color: var(--color-mute); line-height: 1.6; margin: 0 0 20px; }
+
+    /* Focus / reading mode */
+    .adg-ws-app.adg-ws-focus-mode .adg-ws-outline {
+      display: none !important;
+    }
+    .adg-ws-app.adg-ws-focus-mode .adg-ws-preview {
+      padding-top: 28px;
+    }
+    .adg-ws-app.adg-ws-focus-mode #adg-ws-focus-btn {
+      background: rgba(37, 99, 235, 0.12);
+      color: var(--color-link);
+      border-color: rgba(37, 99, 235, 0.25);
+    }
+
+    .adg-ws-sidebar-backdrop {
+      display: none;
+      position: fixed; inset: 0; top: 48px; z-index: 44;
+      background: rgba(15, 23, 42, 0.4);
+      backdrop-filter: blur(2px);
+      -webkit-backdrop-filter: blur(2px);
+      opacity: 0;
+      transition: opacity 0.2s ease;
+      pointer-events: none;
+    }
+
+    /* Mobile (≤ 768px) */
+    @media (max-width: 768px) {
+      .adg-ws-outline {
+        position: fixed; top: 48px; bottom: 0; left: 0; z-index: 45;
+        width: min(290px, 86vw); height: auto;
+        transform: translateX(-100%);
+        transition: transform .22s cubic-bezier(0.16, 1, 0.3, 1);
+        box-shadow: 4px 0 24px rgba(0, 0, 0, 0.12);
+        border-right: 1px solid var(--color-hairline);
+      }
+      .adg-ws-outline.adg-ws-collapsed { width: min(290px, 86vw); margin-left: 0; border-right: 1px solid var(--color-hairline); transform: translateX(-100%); }
+      .adg-ws-outline:not(.adg-ws-collapsed) { transform: translateX(0); }
+
+      .adg-ws-body:has(.adg-ws-outline:not(.adg-ws-collapsed)) .adg-ws-sidebar-backdrop {
+        display: block;
+        opacity: 1;
+        pointer-events: auto;
+      }
+
+      .adg-ws-preview { padding: 14px 6px 54px; gap: 14px; overflow-x: hidden; }
+      .adg-ws-pdf-pages { padding: 14px 6px 54px; gap: 14px; overflow-x: hidden; }
+
+      .adg-ws-dock {
+        bottom: max(12px, env(safe-area-inset-bottom));
+        max-width: calc(100vw - 16px);
+        padding: 3px 6px;
+      }
+    }
+    @media (max-width: 480px) {
+      #adg-ws-grid-btn,
+      #adg-ws-insights-btn,
+      #adg-ws-dock-grid-btn,
+      #adg-ws-focus-btn,
+      #adg-ws-zoom-out,
+      #adg-ws-zoom-in,
+      .adg-ws-dock-sep:last-of-type {
+        display: none;
+      }
+    }
+  </style>
+
+  <div class="adg-ws-app">
+    <!-- TOP: shared document header (back · steps · title · save status) -->
+    <DocHeader
+      step="workspace"
+      backId="adg-ws-back"
+      backLabel="Studio"
+      titleId="adg-ws-title"
+      metaId="adg-ws-meta"
+      hasDoc={true}
+    >
+      <button slot="actions" id="adg-ws-outline-toggle" type="button" class="adg-hd-btn" title="Toggle outline sidebar (Ctrl+\)" aria-expanded="true">
+        <svg xmlns="http://www.w3.org/2000/svg" width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><line x1="8" y1="6" x2="21" y2="6"/><line x1="8" y1="12" x2="21" y2="12"/><line x1="8" y1="18" x2="21" y2="18"/><line x1="3" y1="6" x2="3.01" y2="6"/><line x1="3" y1="12" x2="3.01" y2="12"/><line x1="3" y1="18" x2="3.01" y2="18"/></svg>
+        <span class="adg-hd-btn-label">Outline</span>
+      </button>
+      <button slot="actions" id="adg-ws-grid-btn" type="button" class="adg-hd-btn" title="Toggle Page Grid view (G)" aria-pressed="false">
+        <svg xmlns="http://www.w3.org/2000/svg" width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="3" width="7" height="7"/><rect x="14" y="3" width="7" height="7"/><rect x="14" y="14" width="7" height="7"/><rect x="3" y="14" width="7" height="7"/></svg>
+        <span class="adg-hd-btn-label">Grid</span>
+      </button>
+      <button slot="actions" id="adg-ws-insights-btn" type="button" class="adg-hd-btn" title="Document Insights & Quality Score">
+        <svg xmlns="http://www.w3.org/2000/svg" width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M12 20V10"/><path d="M18 20V4"/><path d="M6 20v-4"/></svg>
+        <span class="adg-hd-btn-label">Insights</span>
+      </button>
+      <span slot="actions" class="adg-hd-sep"></span>
+      <button slot="actions" id="adg-ws-edit" type="button" class="adg-hd-btn" title="Open the full-screen document editor">
+        <svg xmlns="http://www.w3.org/2000/svg" width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><path d="M11 4H4a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h14a2 2 0 0 0 2-2v-7"/><path d="M18.5 2.5a2.121 2.121 0 0 1 3 3L12 15l-4 1 1-4 9.5-9.5z"/></svg>
+        <span class="adg-hd-btn-label">Edit</span>
+      </button>
+      <button slot="actions" id="adg-ws-preview-btn" type="button" class="adg-hd-btn" title="Preview the PDF">
+        <svg xmlns="http://www.w3.org/2000/svg" width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><path d="M2 3h6a4 4 0 0 1 4 4v14a3 3 0 0 0-3-3H2z"/><path d="M22 3h-6a4 4 0 0 0-4 4v14a3 3 0 0 1 3-3h7z"/></svg>
+        <span class="adg-hd-btn-label">Preview</span>
+      </button>
+      <button slot="actions" id="adg-ws-download" type="button" class="adg-hd-btn adg-hd-btn--primary" title="Download the PDF">
+        <svg xmlns="http://www.w3.org/2000/svg" width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><polyline points="7 10 12 15 17 10"/><line x1="12" y1="15" x2="12" y2="3"/></svg>
+        <span class="adg-hd-btn-label">Download</span>
+      </button>
+    </DocHeader>
+
+    <!-- LEFT (outline) + CENTER (canvas) -->
+    <div class="adg-ws-body">
+      <!-- Reading Progress Bar -->
+      <div class="adg-ws-progress-wrap" id="adg-ws-progress-wrap" aria-hidden="true">
+        <div class="adg-ws-progress-bar" id="adg-ws-progress-bar"></div>
+      </div>
+
+      <aside id="adg-ws-outline" class="adg-ws-outline" aria-label="Document outline and intelligence">
+        <div class="adg-ws-side-tabs" role="tablist">
+          <button id="adg-ws-tab-outline" type="button" class="adg-ws-side-tab active" role="tab" aria-selected="true" title="Document outline">
+            Outline <span id="adg-ws-outline-count" class="adg-ws-side-count">0</span>
+          </button>
+          <button id="adg-ws-tab-pages" type="button" class="adg-ws-side-tab" role="tab" aria-selected="false" title="Page thumbnails">
+            Pages <span id="adg-ws-pages-count" class="adg-ws-side-count">0</span>
+          </button>
+          <button id="adg-ws-tab-inspect" type="button" class="adg-ws-side-tab" role="tab" aria-selected="false" title="Document inspection and quality score">
+            Inspect <span id="adg-ws-health-badge" class="adg-ws-health-chip">100</span>
+          </button>
+          <button id="adg-ws-outline-collapse" type="button" class="adg-ws-outline-toggle" title="Collapse sidebar" aria-label="Collapse sidebar">
+            <svg xmlns="http://www.w3.org/2000/svg" width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><polyline points="15 18 9 12 15 6"/></svg>
+          </button>
+        </div>
+        <div id="adg-ws-ol-toolbar" class="adg-ws-ol-toolbar">
+          <div class="adg-ws-ol-search-wrap">
+            <svg xmlns="http://www.w3.org/2000/svg" width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.3" stroke-linecap="round" stroke-linejoin="round" class="adg-ws-ol-search-icon"><circle cx="11" cy="11" r="8"/><line x1="21" y1="21" x2="16.65" y2="16.65"/></svg>
+            <input id="adg-ws-outline-search" type="text" placeholder="Search headings…" class="adg-ws-ol-search-input" aria-label="Search headings" />
+            <button id="adg-ws-outline-search-clear" type="button" class="adg-ws-ol-search-clear hidden" title="Clear search" aria-label="Clear search">✕</button>
+          </div>
+          <div class="adg-ws-ol-actions">
+            <span id="adg-ws-ol-matches" class="adg-ws-ol-match-count"></span>
+            <div class="adg-ws-ol-btns">
+              <button id="adg-ws-outline-expand-all" type="button" class="adg-ws-ol-mini-btn" title="Expand all sections">Expand</button>
+              <button id="adg-ws-outline-collapse-all" type="button" class="adg-ws-ol-mini-btn" title="Collapse all sections">Collapse</button>
+            </div>
+          </div>
+        </div>
+        <div id="adg-ws-outline-list" class="adg-ws-outline-scroll active" role="tabpanel" aria-label="Outline"></div>
+        <div id="adg-ws-thumbs" class="adg-ws-thumbs" role="tabpanel" aria-label="Page thumbnails"></div>
+        <div id="adg-ws-inspect" class="adg-ws-inspect-panel" role="tabpanel" aria-label="Document inspection"></div>
+      </aside>
+      <div id="adg-ws-sidebar-backdrop" class="adg-ws-sidebar-backdrop" aria-hidden="true"></div>
+      <main id="adg-ws-preview" class="adg-ws-preview" aria-label="Document preview"></main>
+
+      <!-- Exit Focus floating button -->
+      <button id="adg-ws-focus-exit" type="button" class="adg-ws-focus-exit-btn" title="Exit reading mode (Esc)">
+        <svg xmlns="http://www.w3.org/2000/svg" width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><line x1="18" y1="6" x2="6" y2="18"/><line x1="6" y1="6" x2="18" y2="18"/></svg>
+        <span>Exit Focus</span>
+        <kbd class="adg-kbd">ESC</kbd>
+      </button>
+
+      <!-- Floating Dock: page navigation + zoom + reading mode -->
+      <div id="adg-ws-dock" class="adg-ws-dock" role="toolbar" aria-label="Document view and navigation">
+        <div class="adg-ws-dock-group">
+          <button id="adg-ws-prev-page" type="button" class="adg-ws-dock-btn" title="Previous page (←)" aria-label="Previous page">
+            <svg xmlns="http://www.w3.org/2000/svg" width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><polyline points="15 18 9 12 15 6"/></svg>
+          </button>
+          <span id="adg-ws-page-indicator" class="adg-ws-dock-page">Page 1</span>
+          <button id="adg-ws-next-page" type="button" class="adg-ws-dock-btn" title="Next page (→)" aria-label="Next page">
+            <svg xmlns="http://www.w3.org/2000/svg" width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><polyline points="9 18 15 12 9 6"/></svg>
+          </button>
+        </div>
+        <span class="adg-ws-dock-sep" aria-hidden="true"></span>
+        <div class="adg-ws-dock-group">
+          <button id="adg-ws-zoom-out" type="button" class="adg-ws-dock-btn" title="Zoom out (-)" aria-label="Zoom out">−</button>
+          <button id="adg-ws-zoom-reset" type="button" class="adg-ws-dock-zoom-btn" title="Reset zoom to 100% (0)" aria-label="Reset zoom">
+            <span id="adg-ws-zoom-label">100%</span>
+          </button>
+          <button id="adg-ws-zoom-in" type="button" class="adg-ws-dock-btn" title="Zoom in (+)" aria-label="Zoom in">+</button>
+          <button id="adg-ws-fit-page" type="button" class="adg-ws-dock-btn" title="Fit to width (W)" aria-label="Fit to width">
+            <svg xmlns="http://www.w3.org/2000/svg" width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M15 3h6v6M9 21H3v-6M21 3l-7 7M3 21l7-7"/></svg>
+          </button>
+        </div>
+        <span class="adg-ws-dock-sep" aria-hidden="true"></span>
+        <button id="adg-ws-dock-grid-btn" type="button" class="adg-ws-dock-btn" title="Toggle Page Grid view (G)" aria-label="Toggle grid mode">
+          <svg xmlns="http://www.w3.org/2000/svg" width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="3" width="7" height="7"/><rect x="14" y="3" width="7" height="7"/><rect x="14" y="14" width="7" height="7"/><rect x="3" y="14" width="7" height="7"/></svg>
+        </button>
+        <button id="adg-ws-focus-btn" type="button" class="adg-ws-dock-btn" title="Toggle distraction-free reading mode (F10)" aria-label="Toggle reading mode" aria-pressed="false">
+          <svg xmlns="http://www.w3.org/2000/svg" width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.3" stroke-linecap="round" stroke-linejoin="round"><path d="M2 3h6a4 4 0 0 1 4 4v14a3 3 0 0 0-3-3H2z"/><path d="M22 3h-6a4 4 0 0 0-4 4v14a3 3 0 0 1 3-3h7z"/></svg>
+        </button>
+      </div>
+    </div>
+
+    <!-- Empty state -->
+    <div id="adg-ws-empty" class="adg-ws-empty">
+      <div class="adg-ws-empty-inner">
+        <div class="adg-ws-empty-icon">
+          <svg xmlns="http://www.w3.org/2000/svg" width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"/><polyline points="14 2 14 8 20 8"/><line x1="16" y1="13" x2="8" y2="13"/><line x1="16" y1="17" x2="8" y2="17"/></svg>
+        </div>
+        <h2>No document yet</h2>
+        <p>Create a document first in Smart Document Studio — your pasted text or uploaded document is turned into a structured document that opens here in the workspace.</p>
+        <button id="adg-ws-goback" type="button" class="adg-hd-btn adg-hd-btn--primary">Go to Studio</button>
+      </div>
+    </div>
+
+    <!-- PDF preview overlay -->
+    <div id="adg-ws-pdf" class="adg-ws-pdf-overlay" aria-hidden="true">
+      <div class="adg-ws-pdf-bar">
+        <button id="adg-ws-pdf-back" type="button" class="adg-hd-btn">
+          <svg xmlns="http://www.w3.org/2000/svg" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><line x1="19" y1="12" x2="5" y2="12"/><polyline points="12 19 5 12 12 5"/></svg>
+          <span class="adg-hd-btn-label">Back to Workspace</span>
+        </button>
+        <span class="adg-hd-sep"></span>
+        <span id="adg-ws-pdf-count" class="adg-hd-meta"></span>
+        <span class="adg-hd-spacer"></span>
+        <button id="adg-ws-pdf-download" type="button" class="adg-hd-btn adg-hd-btn--primary" title="Download PDF">
+          <svg xmlns="http://www.w3.org/2000/svg" width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><polyline points="7 10 12 15 17 10"/><line x1="12" y1="15" x2="12" y2="3"/></svg>
+          <span class="adg-hd-btn-label">Download PDF</span>
+        </button>
+      </div>
+      <div id="adg-ws-pdf-pages" class="adg-ws-pdf-pages"></div>
+    </div>
+  </div>
+
+  <script src="/src/scripts/ai-document-workspace.ts"></script>
+</Layout>

@@ -24,7 +24,7 @@ const toolItems = [
   { href: "/word-counter/", label: "Word Counter" },
   { href: "/study-schedule/", label: "Study Schedule Generator" },
   { href: "/resume-checker/", label: "Resume Checker" },
-  ...(import.meta.env.DEV ? [{ href: "/ai-document-generator/", label: "Smart Document Generator" }] : [])
+  ...(import.meta.env.DEV ? [{ href: "/smart-document-studio/", label: "Smart Document Studio" }] : [])
 ];
 
 const isToolActive = toolItems.some(item => isActive(item.href));

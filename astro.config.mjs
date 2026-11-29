@@ -13,6 +13,11 @@ export default defineConfig({
   devToolbar: {
     enabled: false
   },
+  redirects: {
+    '/ai-document-generator': '/smart-document-studio/',
+    '/ai-document-generator/workspace': '/smart-document-studio/workspace/',
+    '/ai-document-generator/editor': '/smart-document-studio/editor/',
+  },
   integrations: [
     sitemap({
       filter: (page) => {
@@ -25,8 +30,8 @@ export default defineConfig({
         if (page.includes('/payment-')) return false;
         // Exclude gated planner apps (noindex, nofollow)
         if (page.includes('/app/')) return false;
-        // Exclude noindex Smart Document Generator editor and workspace routes
-        if (page.includes('/ai-document-generator/editor') || page.includes('/ai-document-generator/workspace')) return false;
+        // Exclude noindex Smart Document Studio editor and workspace routes
+        if (page.includes('/smart-document-studio/editor') || page.includes('/smart-document-studio/workspace') || page.includes('/ai-document-generator/editor') || page.includes('/ai-document-generator/workspace')) return false;
         return true;
       }
     })

@@ -1,0 +1,2128 @@
+---
+import Layout from "../../layouts/Layout.astro";
+import DocHeader from "../../components/ai-document/DocHeader.astro";
+import { SUPPORTED_FONTS, FONT_PAIRING_PRESETS } from "../../lib/document-schema.ts";
+
+const styles = [
+  {
+    label: "Academic",
+    value: "academic",
+    font: "Times New Roman",
+    fontFamily: "'Times New Roman', Times, serif",
+    tag: "Scholarly",
+    desc: "Formal research & citations",
+    margins: "25mm margins",
+    accent: "#1e293b",
+    sampleHead: "1.0 Theoretical Framework",
+  },
+  {
+    label: "Professional",
+    value: "professional",
+    font: "Georgia Serif",
+    fontFamily: "Georgia, serif",
+    tag: "Corporate",
+    desc: "Executive reports & proposals",
+    margins: "22mm margins",
+    accent: "#1f2937",
+    sampleHead: "Executive Summary",
+  },
+  {
+    label: "Minimal",
+    value: "minimal",
+    font: "Clean Sans",
+    fontFamily: "-apple-system, system-ui, sans-serif",
+    tag: "Understated",
+    desc: "Pure Swiss typography",
+    margins: "20mm compact",
+    accent: "#09090b",
+    sampleHead: "Overview",
+  },
+  {
+    label: "Classic",
+    value: "classic",
+    font: "Baskerville",
+    fontFamily: "Baskerville, Garamond, serif",
+    tag: "Literary",
+    desc: "Literary & book publishing",
+    margins: "24mm literary",
+    accent: "#334155",
+    sampleHead: "Chapter I · Exposition",
+  },
+  {
+    label: "Modern",
+    value: "modern",
+    font: "Inter Sans",
+    fontFamily: "Inter, system-ui, sans-serif",
+    tag: "Contemporary",
+    desc: "Tech & agency documents",
+    margins: "22mm margins",
+    accent: "#2563eb",
+    sampleHead: "System Architecture",
+  },
+];
+
+const tocPresets = [
+  {
+    label: "Academic Classic",
+    value: "academic",
+    tag: "Scholarly",
+    desc: "Small caps title, structured academic indents & classic dot leader",
+    font: "Serif / Times",
+    previewTitle: "TABLE OF CONTENTS",
+    previewH1: "1. Theoretical Framework",
+    previewH2: "1.1 Literature Review",
+    previewH3: "1.1.1 Methodology",
+    dots: ". . . . . . . . . .",
+    pg: "1",
+  },
+  {
+    label: "Modern Minimal",
+    value: "modern",
+    tag: "Contemporary",
+    desc: "Clean sans-serif layout, airy spacing & subtle modern leaders",
+    font: "Clean Sans",
+    previewTitle: "Contents",
+    previewH1: "01 Architecture Overview",
+    previewH2: "01.1 Core Engine",
+    previewH3: "01.1.1 Pipeline",
+    dots: "- - - - - - - - - -",
+    pg: "2",
+  },
+  {
+    label: "Professional",
+    value: "professional",
+    tag: "Corporate",
+    desc: "Executive report typesetting with bold accent numbers & crisp leaders",
+    font: "System / Georgia",
+    previewTitle: "Table of Contents",
+    previewH1: "1. Executive Summary",
+    previewH2: "1.1 Strategic Objectives",
+    previewH3: "1.1.1 Key Milestones",
+    dots: ". . . . . . . . . .",
+    pg: "1",
+  },
+  {
+    label: "Book Style",
+    value: "book",
+    tag: "Monograph",
+    desc: "Generous chapter spacing, italic chapter titles & elegant leaders",
+    font: "Garamond Serif",
+    previewTitle: "Contents",
+    previewH1: "Chapter 1 · The Beginning",
+    previewH2: "Early Observations",
+    previewH3: "Notes & Annotations",
+    dots: ". . . . . . . . . .",
+    pg: "5",
+  },
+  {
+    label: "Minimal",
+    value: "minimal",
+    tag: "Understated",
+    desc: "Subtle dividers, ultra-clean hierarchy & understated hairline spacing",
+    font: "Clean Sans",
+    previewTitle: "Contents",
+    previewH1: "1 Overview",
+    previewH2: "1.1 Highlights",
+    previewH3: "1.1.1 Details",
+    dots: "· · · · · · · · · ·",
+    pg: "1",
+  },
+];
+---
+
+<Layout
+  title="Document Editor – Smart Document Studio | Tooltails"
+  description="Page-by-page A4 document editor for Smart Document Studio. Edit headings, paragraphs, lists, tables, quotes, and code blocks inline on real A4 pages, then preview the PDF — 100% local."
+  robots="noindex"
+  hideHeader
+  hideFooter
+  privacy
+>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Lato:ital,wght@0,300;0,400;0,700;1,400&family=Open+Sans:ital,wght@0,400;0,600;0,700;1,400&family=Roboto:ital,wght@0,400;0,500;0,700;1,400&display=swap" rel="stylesheet" />
+
+  <style is:global>
+    /* Full-screen editor shell */
+    html, body { height: 100%; overflow: hidden; }
+    .adg-ed-app { display: flex; flex-direction: column; height: 100vh; background: var(--color-canvas); }
+    .adg-ed-save-flash { color: #059669 !important; }
+
+    /* Formatting toolbar: logically grouped controls with separators */
+    .adg-fmt-group {
+      display: inline-flex;
+      align-items: center;
+      gap: 2px;
+      background: var(--color-canvas);
+      border: 1px solid var(--color-hairline);
+      border-radius: 8px;
+      padding: 2px;
+      box-shadow: 0 1px 2px rgba(0, 0, 0, 0.02);
+    }
+    .adg-fmt-group .adg-hd-btn {
+      height: 28px;
+      padding: 0 8px;
+      font-size: 12px;
+      font-weight: 650;
+      letter-spacing: .01em;
+      border-radius: 6px;
+      border: 1px solid transparent;
+      background: transparent;
+      box-shadow: none;
+      transition: all .14s cubic-bezier(0.16, 1, 0.3, 1);
+    }
+    .adg-fmt-group .adg-hd-btn:hover {
+      background: var(--color-canvas-soft-2);
+      color: var(--color-ink);
+      border-color: var(--color-hairline);
+      transform: translateY(-0.5px);
+    }
+    .adg-fmt-group .adg-hd-btn:active {
+      transform: translateY(0.5px) scale(0.96);
+    }
+    .adg-fmt-group .adg-hd-btn--icon {
+      width: 28px;
+      padding: 0;
+    }
+    .adg-fmt-group .adg-hd-btn[aria-pressed="true"] {
+      background: rgba(37, 99, 235, .12);
+      color: var(--color-link);
+      border-color: rgba(37, 99, 235, .28);
+      font-weight: 700;
+    }
+    .adg-fmt-group .adg-hd-btn:disabled {
+      opacity: .32;
+      cursor: not-allowed;
+      transform: none;
+    }
+    .adg-fmt-group .adg-hd-select {
+      height: 28px;
+      font-size: 11.5px;
+      font-weight: 600;
+      border-radius: 6px;
+      padding: 0 8px;
+      border: 1px solid transparent;
+      background: transparent;
+    }
+    .adg-fmt-group .adg-hd-select:hover {
+      background: var(--color-canvas-soft-2);
+      border-color: var(--color-hairline);
+    }
+    .adg-fmt-group .adg-hd-select:focus {
+      background: var(--color-canvas);
+      border-color: var(--color-link);
+      box-shadow: 0 0 0 2px rgba(37, 99, 235, 0.15);
+    }
+
+    /* Find panel */
+    .adg-ed-findpanel {
+      display: none; align-items: center; gap: 8px; padding: 8px 16px; flex-wrap: wrap;
+      border-bottom: 1px solid var(--color-hairline);
+      background: color-mix(in srgb, var(--color-canvas) 95%, transparent);
+      backdrop-filter: blur(12px); -webkit-backdrop-filter: blur(12px);
+      box-shadow: 0 4px 12px rgba(0, 0, 0, .04);
+      animation: adg-slide-down .18s ease;
+    }
+    @keyframes adg-slide-down {
+      from { opacity: 0; transform: translateY(-6px); }
+      to { opacity: 1; transform: translateY(0); }
+    }
+    .adg-ed-findpanel.open { display: flex; }
+    .adg-ed-findpanel input {
+      height: 30px; min-width: 220px; padding: 0 10px; border-radius: 7px; font-size: 12.5px;
+      border: 1px solid var(--color-hairline); background: var(--color-canvas); color: var(--color-ink); outline: none;
+      transition: border-color .15s ease, box-shadow .15s ease;
+    }
+    .adg-ed-findpanel input:focus { border-color: var(--color-link); box-shadow: 0 0 0 3px rgba(37, 99, 235, .10); }
+    .adg-ed-findcount {
+      font-size: 11.5px; font-weight: 650; color: var(--color-mute);
+      background: var(--color-canvas-soft-2); border-radius: 999px; padding: 2px 8px;
+      border: 1px solid var(--color-hairline);
+    }
+    .adg-ed-findrow { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; width: 100%; }
+    .adg-ed-replacerow {
+      display: flex; align-items: center; gap: 8px; flex-wrap: wrap; width: 100%;
+      padding-top: 6px; border-top: 1px dashed var(--color-hairline);
+    }
+    .adg-ed-replacerow.hidden { display: none; }
+
+    /* Image toolbar (floating dark pill, shown while an image is selected) */
+    .adg-ed-imgbar {
+      position: fixed; top: 100px; left: 50%; transform: translateX(-50%); z-index: 70;
+      display: flex; align-items: center; gap: 4px; padding: 4px 10px;
+      background: #0f172a; border-radius: 999px;
+      box-shadow: 0 10px 30px rgba(0, 0, 0, .32);
+      border: 1px solid rgba(255, 255, 255, 0.12);
+      animation: adg-fade-up .18s ease;
+    }
+    @keyframes adg-fade-up {
+      from { opacity: 0; transform: translate(-50%, 6px); }
+      to { opacity: 1; transform: translate(-50%, 0); }
+    }
+    .adg-ed-imgbar[hidden] { display: none; }
+    .adg-ed-imgbar-label { font-size: 10px; font-weight: 800; color: rgba(255, 255, 255, .65); margin-right: 4px; text-transform: uppercase; letter-spacing: .06em; }
+    .adg-ed-imgbar .adg-hd-btn { color: rgba(255, 255, 255, .92); background: transparent; height: 28px; border: 1px solid transparent; box-shadow: none; }
+    .adg-ed-imgbar .adg-hd-btn:hover { background: rgba(255, 255, 255, .14); }
+    .adg-ed-imgbar .adg-hd-btn[aria-pressed="true"] { background: var(--color-link); color: #fff; }
+    .adg-ed-imgbar .adg-hd-btn.adg-hd-btn--danger:hover { background: #dc2626; color: #fff; }
+    .adg-ed-imgwidth {
+      height: 26px; margin-left: 2px; padding: 0 6px; border-radius: 999px; border: none;
+      background: rgba(255, 255, 255, .12); color: #fff; font-size: 11.5px; font-weight: 600;
+      cursor: pointer; outline: none;
+    }
+    .adg-ed-imgwidth option { color: #111827; }
+
+    /* Selected image ring inside the editing canvas */
+    .adg-ed-canvas .adg-image-wrap { cursor: pointer; }
+    .adg-ed-canvas .adg-image-wrap.adg-img-selected img {
+      outline: 2px solid var(--color-link); outline-offset: 3px; border-radius: 4px;
+    }
+
+    /* Contextual text-selection floating toolbar */
+    .adg-ed-context-bar {
+      position: fixed; z-index: 80;
+      display: flex; align-items: center; gap: 2px; padding: 3px 6px;
+      background: #0f172a; border-radius: 999px;
+      box-shadow: 0 8px 24px rgba(0, 0, 0, 0.28);
+      border: 1px solid rgba(255, 255, 255, 0.12);
+      transform: translate(-50%, -100%);
+      margin-top: -8px;
+      animation: adg-ctx-pop .14s cubic-bezier(0.16, 1, 0.3, 1);
+    }
+    .adg-ed-context-bar.hidden { display: none; }
+    .adg-ctx-btn {
+      height: 24px; min-width: 24px; padding: 0 6px; border-radius: 999px; border: none;
+      background: transparent; color: rgba(255, 255, 255, 0.9); font-size: 11.5px; font-weight: 600;
+      cursor: pointer; display: inline-flex; align-items: center; justify-content: center;
+      transition: background .12s ease;
+    }
+    .adg-ctx-btn:hover { background: rgba(255, 255, 255, 0.16); color: #fff; }
+    .adg-ctx-btn.active, .adg-ctx-btn[aria-pressed="true"] {
+      background: rgba(37, 99, 235, 0.55); color: #fff; font-weight: 700;
+    }
+    .adg-ctx-sep { width: 1px; height: 14px; background: rgba(255, 255, 255, 0.2); margin: 0 2px; }
+    @keyframes adg-ctx-pop { from { opacity: 0; transform: translate(-50%, -90%) scale(0.95); } to { opacity: 1; transform: translate(-50%, -100%) scale(1); } }
+
+    /* Contextual Table Toolbar */
+    .adg-ed-tablebar {
+      position: fixed; z-index: 85;
+      display: flex; align-items: center; gap: 3px; padding: 4px 8px;
+      background: #0f172a; border-radius: 999px;
+      box-shadow: 0 10px 30px rgba(0, 0, 0, .32);
+      border: 1px solid rgba(255, 255, 255, 0.15);
+      animation: adg-fade-up .18s ease;
+      transform: translate(-50%, -100%);
+      margin-top: -10px;
+    }
+    .adg-ed-tablebar.hidden { display: none; }
+    .adg-ed-tablebar-label {
+      font-size: 10px; font-weight: 800; color: rgba(255, 255, 255, .7);
+      margin-right: 4px; margin-left: 2px; text-transform: uppercase;
+      letter-spacing: .06em; display: flex; align-items: center; gap: 4px;
+    }
+    .adg-tbl-btn-group { display: flex; align-items: center; gap: 1px; }
+    .adg-tbl-btn {
+      height: 24px; padding: 0 7px; border-radius: 999px; border: 1px solid transparent;
+      background: transparent; color: rgba(255, 255, 255, .9);
+      font-size: 11px; font-weight: 600; cursor: pointer;
+      display: inline-flex; align-items: center; justify-content: center; gap: 3px;
+      transition: all .12s ease;
+    }
+    .adg-tbl-btn:hover { background: rgba(255, 255, 255, .15); color: #fff; }
+    .adg-tbl-btn.active, .adg-tbl-btn[aria-pressed="true"] { background: var(--color-link); color: #fff; }
+    .adg-tbl-btn--icon { min-width: 24px; padding: 0 5px; }
+    .adg-tbl-btn--danger { color: #fca5a5; font-weight: 700; }
+    .adg-tbl-btn--danger:hover { background: #dc2626; color: #fff; }
+    .adg-tbl-sep { width: 1px; height: 16px; background: rgba(255, 255, 255, .18); margin: 0 3px; }
+    .adg-tbl-select {
+      height: 24px; padding: 0 6px; border-radius: 999px; border: none;
+      background: rgba(255, 255, 255, .14); color: #fff;
+      font-size: 11px; font-weight: 600; cursor: pointer; outline: none;
+    }
+    .adg-tbl-select option { color: #0f172a; background: #fff; }
+
+    /* Right-Click Table Context Menu */
+    .adg-ed-table-menu {
+      position: fixed; z-index: 100; min-width: 175px; padding: 4px;
+      background: #ffffff; border-radius: 8px;
+      box-shadow: 0 10px 25px -5px rgba(0, 0, 0, 0.15), 0 8px 10px -6px rgba(0, 0, 0, 0.1);
+      border: 1px solid #e2e8f0; font-size: 12px; font-weight: 500; color: #1e293b;
+      animation: adg-fade-up .12s ease;
+    }
+    .adg-ed-table-menu.hidden { display: none; }
+    .adg-table-menu-item {
+      display: flex; align-items: center; gap: 8px; padding: 6px 10px;
+      border-radius: 5px; cursor: pointer; transition: background .12s ease;
+    }
+    .adg-table-menu-item:hover { background: #f1f5f9; color: #0f172a; }
+    .adg-table-menu-item--danger { color: #dc2626; font-weight: 600; }
+    .adg-table-menu-item--danger:hover { background: #fee2e2; color: #b91c1c; }
+    .adg-table-menu-sep { height: 1px; background: #f1f5f9; margin: 4px 0; }
+
+    /* Inspector panel (sidebar) */
+    .adg-ed-inspector-panel {
+      flex: 1; overflow-y: auto; padding: 12px; min-height: 0;
+      display: flex; flex-direction: column; gap: 10px;
+    }
+    .adg-ed-inspector-card {
+      background: var(--color-canvas); border: 1px solid var(--color-hairline);
+      border-radius: 10px; padding: 10px 12px; display: flex; flex-direction: column; gap: 6px;
+      box-shadow: 0 1px 2px rgba(0, 0, 0, 0.02);
+    }
+    .adg-ed-inspector-heading {
+      font-size: 10px; font-weight: 750; text-transform: uppercase; letter-spacing: 0.05em;
+      color: var(--color-mute);
+    }
+    .adg-ed-inspector-row {
+      display: flex; align-items: center; justify-content: space-between; font-size: 11.5px;
+    }
+    .adg-ed-inspector-label { color: var(--color-mute); }
+    .adg-ed-inspector-val { font-weight: 650; color: var(--color-ink); }
+    .adg-ed-inspector-actions { display: flex; flex-direction: column; gap: 4px; margin-top: 4px; }
+    .adg-ed-inspector-btn {
+      height: 26px; padding: 0 8px; border-radius: 6px; border: 1px solid var(--color-hairline);
+      background: var(--color-canvas-soft-2); color: var(--color-ink); font-size: 11px; font-weight: 600;
+      cursor: pointer; text-align: left; display: flex; align-items: center; gap: 6px;
+      transition: all .12s ease;
+    }
+    .adg-ed-inspector-btn:hover { background: var(--color-canvas); border-color: var(--color-link); color: var(--color-link); }
+    .adg-insp-align-btn {
+      width: 22px; height: 22px; border-radius: 4px; border: 1px solid var(--color-hairline);
+      background: var(--color-canvas-soft-2); color: var(--color-mute); font-size: 10px; font-weight: 700;
+      cursor: pointer; display: inline-flex; align-items: center; justify-content: center;
+      transition: all .12s ease;
+    }
+    .adg-insp-align-btn:hover { background: var(--color-canvas); color: var(--color-ink); }
+    .adg-insp-align-btn.active { background: rgba(37, 99, 235, 0.12); color: var(--color-link); border-color: var(--color-link); }
+
+    /* Canvas page action pill & thumb actions */
+    .adg-page-actions {
+      position: absolute; top: 6px; right: 12px; display: flex; align-items: center; gap: 3px;
+      padding: 3px 5px; background: rgba(255, 255, 255, 0.95); border: 1px solid var(--color-hairline);
+      border-radius: 999px; box-shadow: 0 2px 6px rgba(0, 0, 0, 0.05); opacity: 0;
+      transition: opacity 0.16s ease, transform 0.16s ease; transform: translateY(-2px);
+      z-index: 25; user-select: none;
+    }
+    .adg-page:hover .adg-page-actions, .adg-page.adg-ed-active-page .adg-page-actions {
+      opacity: 1; transform: translateY(0);
+    }
+    .adg-page-act-btn {
+      height: 22px; padding: 0 7px; border: none; background: transparent; border-radius: 999px;
+      font-size: 11px; font-weight: 600; color: var(--color-mute); display: inline-flex;
+      align-items: center; gap: 4px; cursor: pointer; transition: all 0.12s ease;
+    }
+    .adg-page-act-btn:hover { background: var(--color-canvas-soft-2); color: var(--color-ink); }
+    .adg-page-act-btn--del:hover { background: rgba(239, 68, 68, 0.1); color: #ef4444; }
+
+    .adg-ed-thumb-actions {
+      position: absolute; top: 4px; right: 4px; display: flex; align-items: center; gap: 2px;
+      padding: 2px 4px; background: rgba(15, 23, 42, 0.85); backdrop-filter: blur(4px);
+      border-radius: 999px; opacity: 0; transition: opacity 0.15s ease; z-index: 5;
+    }
+    .adg-ed-thumb:hover .adg-ed-thumb-actions { opacity: 1; }
+    .adg-thumb-act {
+      width: 18px; height: 18px; border: none; background: transparent; color: #fff;
+      display: inline-flex; align-items: center; justify-content: center; border-radius: 999px;
+      cursor: pointer; padding: 0; transition: background 0.1s ease;
+    }
+    .adg-thumb-act:hover { background: rgba(255, 255, 255, 0.25); }
+    .adg-thumb-act-del:hover { background: #ef4444; }
+
+    /* Editable headers & footers on canvas */
+    .adg-header-content, .adg-footer-note {
+      outline: none; min-width: 60px; border-radius: 3px;
+      transition: background 0.15s ease, box-shadow 0.15s ease;
+    }
+    .adg-header-content:hover, .adg-footer-note:hover {
+      background: rgba(37, 99, 235, 0.04);
+    }
+    .adg-header-content:focus, .adg-footer-note:focus {
+      background: rgba(37, 99, 235, 0.08); box-shadow: 0 0 0 1.5px rgba(37, 99, 235, 0.4);
+    }
+    .adg-header-content:empty::before, .adg-footer-note:empty::before {
+      content: attr(placeholder); color: var(--color-mute); opacity: 0.7;
+    }
+    .adg-header.adg-header--subtle {
+      border-bottom-style: dashed; border-bottom-color: rgba(209, 213, 219, 0.6); opacity: 0.45;
+      transition: opacity 0.15s ease;
+    }
+    .adg-header.adg-header--subtle:hover, .adg-header.adg-header--subtle:focus-within {
+      opacity: 1; border-bottom-style: solid; border-bottom-color: var(--adg-hairline);
+    }
+
+    /* Floating Inserter line & quick picker menu */
+    .adg-inserter-line {
+      position: absolute; left: 50%; transform: translateX(-50%); height: 2px;
+      background: var(--color-link); z-index: 60; pointer-events: none;
+      display: flex; align-items: center; justify-content: center;
+      transition: opacity 0.12s ease;
+    }
+    .adg-inserter-line.hidden { display: none; }
+    .adg-inserter-btn {
+      pointer-events: auto;
+      width: 22px; height: 22px; border-radius: 999px; border: 2px solid #fff;
+      background: var(--color-link); color: #fff; display: inline-flex; align-items: center;
+      justify-content: center; cursor: pointer; box-shadow: 0 2px 6px rgba(37, 99, 235, 0.4);
+      transition: transform 0.15s ease, background 0.15s ease;
+    }
+    .adg-inserter-btn:hover { transform: scale(1.15); background: #1d4ed8; }
+    .adg-inserter-menu {
+      position: absolute; z-index: 70; background: #fff; border: 1px solid var(--color-hairline);
+      border-radius: 10px; box-shadow: 0 10px 25px -5px rgba(0, 0, 0, 0.12), 0 8px 10px -6px rgba(0, 0, 0, 0.08);
+      padding: 6px; display: grid; grid-template-columns: repeat(3, 1fr); gap: 4px; width: 280px;
+      transform: translate(-50%, 8px); animation: adg-ins-pop 0.14s cubic-bezier(0.16, 1, 0.3, 1);
+    }
+    .adg-inserter-menu.hidden { display: none; }
+    .adg-ins-item {
+      display: flex; flex-direction: column; align-items: center; justify-content: center;
+      gap: 3px; padding: 8px 4px; border: 1px solid transparent; border-radius: 6px;
+      background: var(--color-canvas-soft-2); color: var(--color-body); font-size: 10.5px;
+      font-weight: 600; cursor: pointer; transition: all 0.12s ease;
+    }
+    .adg-ins-item:hover {
+      background: rgba(37, 99, 235, 0.08); border-color: rgba(37, 99, 235, 0.2); color: var(--color-link);
+    }
+    .adg-ins-icon { font-size: 14px; font-weight: 750; line-height: 1; }
+    @keyframes adg-ins-pop {
+      from { opacity: 0; transform: translate(-50%, 0) scale(0.96); }
+      to { opacity: 1; transform: translate(-50%, 8px) scale(1); }
+    }
+
+    /* Body: sidebar + canvas */
+    .adg-ed-body { display: flex; flex: 1; min-height: 0; }
+    .adg-ed-sidebar {
+      width: 220px; flex-shrink: 0; display: flex; flex-direction: column;
+      border-right: 1px solid var(--color-hairline); background: var(--color-canvas-soft);
+      min-height: 0;
+    }
+    .adg-ed-side-tabs {
+      display: flex;
+      padding: 3px;
+      gap: 3px;
+      flex-shrink: 0;
+      background: var(--color-canvas-soft-2);
+      border: 1px solid var(--color-hairline);
+      border-radius: 9px;
+      margin: 8px 10px;
+    }
+    .adg-ed-side-tab {
+      flex: 1;
+      height: 28px;
+      border-radius: 6px;
+      border: 1px solid transparent;
+      background: transparent;
+      font-size: 11.5px;
+      font-weight: 600;
+      color: var(--color-mute);
+      cursor: pointer;
+      transition: all .15s cubic-bezier(0.16, 1, 0.3, 1);
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+    }
+    .adg-ed-side-tab:hover {
+      color: var(--color-ink);
+      background: rgba(0, 0, 0, 0.02);
+    }
+    .adg-ed-side-tab.active {
+      background: var(--color-canvas);
+      color: var(--color-ink);
+      border-color: var(--color-hairline);
+      box-shadow: 0 1px 3px rgba(0, 0, 0, .05);
+      font-weight: 700;
+    }
+    .adg-ed-side-count {
+      font-size: 10px;
+      font-weight: 750;
+      color: var(--color-link);
+      background: rgba(37, 99, 235, 0.10);
+      border-radius: 999px;
+      padding: 1px 6px;
+      margin-left: 5px;
+    }
+
+    /* Thumbnails (Pages tab) */
+    .adg-ed-thumbs { flex: 1; overflow-y: auto; padding: 12px 10px 18px; min-height: 0; display: flex; flex-direction: column; gap: 12px; align-items: center; }
+    .adg-ed-thumbs::-webkit-scrollbar { width: 5px; }
+    .adg-ed-thumbs::-webkit-scrollbar-thumb { background: var(--color-hairline); border-radius: 999px; }
+    .adg-ed-thumb {
+      position: relative;
+      display: block;
+      border: none;
+      background: transparent;
+      padding: 0;
+      cursor: pointer;
+      border-radius: 6px;
+      transition: box-shadow .18s ease, transform .18s ease;
+      flex-shrink: 0;
+    }
+    .adg-ed-thumb:hover {
+      transform: translateY(-2px);
+    }
+    .adg-ed-thumb-frame {
+      overflow: hidden;
+      border: 1px solid var(--color-hairline);
+      border-radius: 6px;
+      background: #fff;
+      box-shadow: 0 1px 3px rgba(0, 0, 0, .04), 0 4px 8px -2px rgba(0, 0, 0, 0.03);
+      pointer-events: none;
+      position: relative;
+      display: block;
+      transition: border-color .18s ease, box-shadow .18s ease;
+    }
+    .adg-ed-thumb:hover .adg-ed-thumb-frame {
+      box-shadow: 0 4px 12px rgba(0, 0, 0, .08);
+      border-color: var(--color-hairline-strong);
+    }
+    .adg-ed-thumb.active .adg-ed-thumb-frame {
+      border-color: var(--color-link);
+      box-shadow: 0 0 0 2px rgba(37, 99, 235, .40), 0 4px 16px rgba(37, 99, 235, .16);
+    }
+    .adg-ed-thumb-num {
+      position: absolute;
+      bottom: 6px;
+      right: 7px;
+      z-index: 2;
+      font-size: 9.5px;
+      font-weight: 750;
+      color: #fff;
+      background: rgba(15, 23, 42, .75);
+      backdrop-filter: blur(4px);
+      -webkit-backdrop-filter: blur(4px);
+      padding: 1.5px 7px;
+      border-radius: 999px;
+      pointer-events: none;
+      box-shadow: 0 1px 3px rgba(0, 0, 0, 0.2);
+    }
+    .adg-ed-thumb-page { pointer-events: none; }
+    .adg-ed-thumb-page [contenteditable] { pointer-events: none; }
+
+    /* Outline (Outline tab) */
+    .adg-ed-outline-scroll { flex: 1; overflow-y: auto; padding: 10px 8px 18px; min-height: 0; display: none; }
+    .adg-ed-outline-scroll.active { display: block; }
+    .adg-ed-outline-scroll::-webkit-scrollbar { width: 5px; }
+    .adg-ed-outline-scroll::-webkit-scrollbar-thumb { background: var(--color-hairline); border-radius: 999px; }
+    .adg-outline-ul { list-style: none; margin: 0; padding: 0; }
+    .adg-outline-li { list-style: none; }
+    .adg-outline-item { display: flex; align-items: center; gap: 6px; padding: 6px 8px; border-radius: 6px; font-size: 12.5px; color: var(--color-body); cursor: pointer; transition: all .14s ease; border: none; background: transparent; width: 100%; text-align: left; }
+    .adg-outline-item:hover { background: var(--color-canvas-soft-2); color: var(--color-ink); }
+    .adg-outline-l1 { font-weight: 650; color: var(--color-ink); }
+    .adg-outline-l2 { margin-left: 12px; font-weight: 500; }
+    .adg-outline-l3 { margin-left: 24px; font-weight: 450; }
+    .adg-outline-label { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; display: block; }
+
+    /* Canvas: stacked A4 pages */
+    .adg-ed-canvas-wrap {
+      flex: 1; overflow: auto; min-width: 0;
+      background: color-mix(in srgb, var(--color-canvas-soft) 85%, var(--color-canvas-soft-2));
+      position: relative;
+      overflow-anchor: auto;
+      scroll-behavior: auto;
+    }
+    .adg-ed-canvas-wrap::-webkit-scrollbar { width: 10px; height: 10px; }
+    .adg-ed-canvas-wrap::-webkit-scrollbar-thumb { background: var(--color-hairline); border-radius: 999px; }
+    .adg-ed-canvas {
+      min-height: 100%; display: flex; flex-direction: column; align-items: center;
+      padding: 32px 24px 96px; gap: 32px; transform-origin: top center;
+    }
+    .adg-ed-canvas .adg-page {
+      box-shadow: 0 2px 4px rgba(0, 0, 0, 0.03), 0 8px 24px -4px rgba(0, 0, 0, 0.07), 0 24px 48px -12px rgba(0, 0, 0, 0.06);
+      border: 1px solid rgba(0, 0, 0, 0.06);
+      border-radius: 3px; flex-shrink: 0; position: relative; background: #fff;
+      overflow: visible; transition: box-shadow .2s ease, border-color .2s ease;
+    }
+    :root[data-theme="dark"] .adg-ed-canvas .adg-page {
+      box-shadow: 0 4px 24px rgba(0, 0, 0, 0.6); border-color: rgba(255, 255, 255, 0.08);
+    }
+    .adg-ed-canvas .adg-page.adg-ed-active-page {
+      box-shadow: 0 0 0 2px rgba(37, 99, 235, .32), 0 12px 36px rgba(0, 0, 0, .09);
+      border-color: rgba(37, 99, 235, .25);
+    }
+    .adg-ed-canvas [contenteditable] {
+      outline: none; border-radius: 4px; min-height: 1em;
+      transition: box-shadow .15s ease, background .15s ease; cursor: text;
+    }
+    .adg-ed-canvas [contenteditable]:empty::before,
+    .adg-ed-canvas .adg-li[contenteditable]:empty::before {
+      content: '\200B';
+      pointer-events: none;
+    }
+    .adg-ed-canvas [contenteditable]:empty {
+      min-height: 1.4em;
+    }
+    .adg-ed-canvas [contenteditable]:hover {
+      box-shadow: 0 0 0 1px rgba(37, 99, 235, .22);
+      background: rgba(37, 99, 235, .015);
+    }
+    .adg-ed-canvas [contenteditable]:focus {
+      box-shadow: 0 0 0 2px rgba(37, 99, 235, .40);
+      background: transparent;
+    }
+    .adg-ed-canvas .adg-ul { list-style-position: inside; padding-left: 22px; }
+    .adg-ed-canvas ul.adg-ul { list-style-type: disc; }
+    .adg-ed-canvas ol.adg-ul { list-style-type: decimal; }
+    .adg-ed-canvas .adg-li { margin-bottom: var(--adg-li-mb); }
+    .adg-ed-canvas .adg-table-wrap { overflow: visible; }
+    .adg-ed-edit-add-sub { display: inline-flex; align-items: center; gap: 4px; margin: 0 0 12pt 0; padding: 2px 8px; font-size: 10px; font-weight: 700; color: #6b7280; background: #fff; border: 1px dashed #d1d5db; border-radius: 6px; cursor: pointer; }
+    .adg-ed-edit-add-sub:hover { color: var(--adg-accent, #2563eb); border-color: var(--adg-accent, #2563eb); }
+    .adg-ed-page-ind {
+      position: sticky; top: 14px; margin: 0 auto -44px; z-index: 10; width: fit-content;
+      background: color-mix(in srgb, var(--color-canvas) 90%, transparent);
+      backdrop-filter: blur(14px); -webkit-backdrop-filter: blur(14px);
+      border: 1px solid var(--color-hairline); border-radius: 999px;
+      padding: 4px 14px; font-size: 11.5px; font-weight: 650; color: var(--color-body);
+      box-shadow: 0 4px 14px rgba(0, 0, 0, .06); pointer-events: none;
+      transition: opacity .2s ease;
+    }
+
+    /* PDF preview overlay */
+    .adg-ed-pdf-overlay {
+      position: fixed; inset: 0; z-index: 50; background: var(--color-canvas-soft);
+      display: none; flex-direction: column;
+    }
+    .adg-ed-pdf-overlay.open { display: flex; }
+    .adg-ed-pdf-bar {
+      display: flex; align-items: center; gap: 8px; padding: 0 16px; height: 52px; flex-shrink: 0;
+      border-bottom: 1px solid var(--color-hairline);
+      background: color-mix(in srgb, var(--color-canvas) 95%, transparent);
+      backdrop-filter: blur(12px); -webkit-backdrop-filter: blur(12px);
+    }
+    .adg-ed-pdf-pages { flex: 1; overflow: auto; padding: 36px 20px; display: flex; flex-direction: column; align-items: center; gap: 24px; }
+    .adg-ed-pdf-pages .adg-page {
+      box-shadow: 0 1px 3px rgba(0, 0, 0, .04), 0 8px 24px -4px rgba(0, 0, 0, .08), 0 20px 48px -10px rgba(0, 0, 0, .06);
+      border: 1px solid rgba(0, 0, 0, .05); border-radius: 2px; flex-shrink: 0;
+    }
+    :root[data-theme="dark"] .adg-ed-pdf-pages .adg-page {
+      box-shadow: 0 4px 24px rgba(0, 0, 0, 0.6); border-color: rgba(255, 255, 255, 0.08);
+    }
+    .adg-ed-pdf-pages::-webkit-scrollbar { width: 10px; height: 10px; }
+    .adg-ed-pdf-pages::-webkit-scrollbar-thumb { background: var(--color-hairline); border-radius: 999px; }
+
+    /* Empty state */
+    .adg-ed-empty {
+      flex: 1; display: none; align-items: center; justify-content: center; padding: 48px 24px; min-height: 0;
+    }
+    .adg-ed-empty.open { display: flex; }
+    .adg-ed-empty-card {
+      max-width: 420px; text-align: center; background: var(--color-canvas);
+      border: 1px solid var(--color-hairline); border-radius: 20px; padding: 40px 32px;
+      box-shadow: 0 4px 24px -4px rgba(0, 0, 0, .04), 0 16px 40px -8px rgba(0, 0, 0, .03);
+    }
+    .adg-ed-empty h2 { font-size: 18px; font-weight: 750; color: var(--color-ink); margin: 0 0 8px; }
+    .adg-ed-empty p { font-size: 13px; color: var(--color-mute); line-height: 1.6; margin: 0 0 20px; }
+    /* Smart Format Presets Modal */
+    .adg-ed-presets-modal {
+      position: fixed; inset: 0; z-index: 100;
+      display: flex; align-items: center; justify-content: center;
+      padding: 16px;
+      animation: adg-modal-fade-in 0.18s cubic-bezier(0.16, 1, 0.3, 1) both;
+    }
+    .adg-ed-presets-modal.hidden { display: none; }
+    .adg-ed-presets-backdrop {
+      position: absolute; inset: 0;
+      background: rgba(15, 23, 42, 0.45);
+      backdrop-filter: blur(4px);
+      -webkit-backdrop-filter: blur(4px);
+    }
+    .adg-ed-presets-card {
+      position: relative; z-index: 2; width: 100%; max-width: 900px;
+      background: var(--color-canvas); border: 1px solid var(--color-hairline);
+      border-radius: 18px; box-shadow: 0 24px 60px -12px rgba(0,0,0,0.25);
+      padding: 22px; max-height: 90vh; overflow-y: auto;
+    }
+    .adg-ed-presets-head {
+      display: flex; align-items: center; justify-content: space-between;
+      margin-bottom: 4px;
+    }
+    .adg-ed-presets-close-btn {
+      width: 28px; height: 28px; border-radius: 8px; border: 1px solid var(--color-hairline);
+      background: var(--color-canvas-soft); color: var(--color-mute); cursor: pointer;
+      display: flex; align-items: center; justify-content: center; font-size: 13px; font-weight: 700;
+      transition: all .15s ease;
+    }
+    .adg-ed-presets-close-btn:hover { color: var(--color-ink); border-color: var(--color-link); }
+
+    /* Preset cards in editor */
+    .adg-preset-card {
+      border-color: var(--color-hairline);
+      background: var(--color-canvas);
+      transition: all 0.16s cubic-bezier(0.16, 1, 0.3, 1);
+    }
+    .adg-preset-card:hover {
+      border-color: color-mix(in srgb, var(--color-link) 45%, var(--color-hairline));
+      transform: translateY(-1px);
+      box-shadow: 0 4px 12px -2px rgba(0, 0, 0, 0.05);
+    }
+    .adg-preset-card.is-active {
+      border-color: var(--color-link) !important;
+      box-shadow: 0 0 0 2px color-mix(in srgb, var(--color-link) 25%, transparent), 0 4px 14px -3px rgba(37, 99, 235, 0.18);
+      background: color-mix(in srgb, var(--color-link) 3%, var(--color-canvas));
+    }
+    .adg-mini-sheet {
+      height: 66px;
+      border-color: var(--color-hairline);
+      transition: border-color 0.15s ease;
+    }
+    .adg-mini-sheet .adg-mini-head { font-size: 8px; }
+    .adg-mini-academic .adg-mini-head { border-bottom: 1px solid #cbd5e1; padding-bottom: 1px; }
+    .adg-mini-acc-academic { background: #f1f5f9; color: #1e293b; border-left: 2px solid #1e293b; }
+    .adg-mini-professional .adg-mini-head { border-bottom: 1px solid #94a3b8; padding-bottom: 1px; }
+    .adg-mini-acc-professional { background: #f8fafc; color: #1f2937; border-left: 2px solid #1f2937; }
+    .adg-mini-minimal .adg-mini-head { font-weight: 700; }
+    .adg-mini-acc-minimal { background: #f4f4f5; color: #09090b; border-left: 1.5px solid #09090b; }
+    .adg-mini-classic .adg-mini-head { border-bottom: 1.5px double #94a3b8; padding-bottom: 1px; }
+    .adg-mini-acc-classic { background: #f8fafc; color: #334155; border-left: 2px solid #475569; }
+    .adg-mini-modern .adg-mini-head { border-bottom: 1.5px solid #2563eb; padding-bottom: 1px; }
+    .adg-mini-acc-modern { background: #eff6ff; color: #1e40af; border-left: 2px solid #2563eb; }
+
+    /* Table of Contents Settings Modal */
+    .adg-ed-toc-modal {
+      position: fixed; inset: 0; z-index: 100;
+      display: flex; align-items: center; justify-content: center;
+      padding: 16px;
+      animation: adg-modal-fade-in 0.18s cubic-bezier(0.16, 1, 0.3, 1) both;
+    }
+    .adg-ed-toc-modal.hidden { display: none; }
+    .adg-ed-toc-backdrop {
+      position: absolute; inset: 0;
+      background: rgba(15, 23, 42, 0.45);
+      backdrop-filter: blur(4px);
+      -webkit-backdrop-filter: blur(4px);
+    }
+    .adg-ed-toc-card {
+      position: relative; z-index: 2; width: 100%; max-width: 820px;
+      background: var(--color-canvas); border: 1px solid var(--color-hairline);
+      border-radius: 18px; box-shadow: 0 24px 60px -12px rgba(0,0,0,0.25);
+      padding: 22px; max-height: 90vh; overflow-y: auto;
+    }
+    .adg-ed-toc-head {
+      display: flex; align-items: center; justify-content: space-between;
+      margin-bottom: 4px;
+    }
+    .adg-ed-toc-close-btn {
+      width: 28px; height: 28px; border-radius: 8px; border: 1px solid var(--color-hairline);
+      background: var(--color-canvas-soft); color: var(--color-mute); cursor: pointer;
+      display: flex; align-items: center; justify-content: center; font-size: 13px; font-weight: 700;
+      transition: all .15s ease;
+    }
+    .adg-ed-toc-close-btn:hover { color: var(--color-ink); border-color: var(--color-link); }
+
+    .adg-toc-preset-btn {
+      border: 1px solid var(--color-hairline);
+      background: var(--color-canvas);
+      border-radius: 10px; padding: 10px 12px;
+      cursor: pointer; text-align: left;
+      transition: all 0.16s cubic-bezier(0.16, 1, 0.3, 1);
+      display: flex; flex-direction: column; justify-content: space-between;
+      position: relative;
+    }
+    .adg-toc-preset-btn:hover {
+      border-color: color-mix(in srgb, var(--color-link) 45%, var(--color-hairline));
+      transform: translateY(-1px);
+      box-shadow: 0 4px 12px -2px rgba(0, 0, 0, 0.05);
+    }
+    .adg-toc-preset-btn.is-active {
+      border-color: var(--color-link) !important;
+      box-shadow: 0 0 0 2px color-mix(in srgb, var(--color-link) 25%, transparent), 0 4px 14px -3px rgba(37, 99, 235, 0.18);
+      background: color-mix(in srgb, var(--color-link) 3%, var(--color-canvas));
+    }
+    .adg-toc-opt-pill {
+      border: 1px solid var(--color-hairline);
+      background: var(--color-canvas);
+      border-radius: 6px; padding: 5px 10px; font-size: 11px; font-weight: 600;
+      color: var(--color-ink); cursor: pointer; transition: all 0.15s ease;
+    }
+    .adg-toc-opt-pill:hover { border-color: var(--color-link); color: var(--color-link); }
+    .adg-toc-opt-pill.is-active {
+      background: var(--color-link); border-color: var(--color-link); color: #ffffff !important;
+    }
+
+    /* TOC Entries Manager styling */
+    .adg-toc-entry-row {
+      display: flex; align-items: center; gap: 8px; padding: 6px 10px;
+      border: 1px solid var(--color-hairline); border-radius: 8px;
+      background: var(--color-canvas); transition: all .15s ease;
+    }
+    .adg-toc-entry-row:hover { border-color: var(--color-link); background: var(--color-canvas-soft); }
+    .adg-toc-entry-row.is-manual { border-left: 3px solid #7c3aed; }
+    .adg-toc-entry-row.is-overridden { border-left: 3px solid var(--color-link); }
+    .adg-toc-entry-row.is-hidden { opacity: 0.5; background: var(--color-canvas-soft); }
+    .adg-toc-entry-input {
+      flex: 1; height: 28px; padding: 0 8px; font-size: 11px;
+      background: var(--color-canvas); border: 1px solid var(--color-hairline);
+      border-radius: 5px; color: var(--color-ink); transition: border-color .15s;
+    }
+    .adg-toc-entry-input:focus { outline: none; border-color: var(--color-link); }
+    .adg-toc-btn-icon {
+      width: 24px; height: 24px; border-radius: 5px; border: 1px solid var(--color-hairline);
+      background: var(--color-canvas); color: var(--color-mute); cursor: pointer;
+      display: inline-flex; align-items: center; justify-content: center; font-size: 11px;
+      transition: all .12s ease;
+    }
+    .adg-toc-btn-icon:hover { color: var(--color-ink); border-color: var(--color-link); background: var(--color-canvas-soft); }
+    .adg-toc-btn-icon:disabled { opacity: 0.3; cursor: not-allowed; }
+    .adg-toc-level-btn {
+      padding: 2px 7px; border-radius: 4px; font-size: 10px; font-weight: 700;
+      border: 1px solid var(--color-hairline); background: var(--color-canvas); color: var(--color-mute);
+      cursor: pointer; transition: all .12s ease;
+    }
+    .adg-toc-level-btn.active {
+      background: var(--color-link); color: #fff; border-color: var(--color-link);
+    }
+
+    /* Page numbering modal */
+    .adg-pn-field {
+      display: flex; flex-direction: column; gap: 3px;
+      font-size: 10px; font-weight: 600; color: var(--color-mute);
+    }
+    .adg-pn-field input,
+    .adg-pn-field select {
+      height: 30px; padding: 0 8px; font-size: 12px;
+      background: var(--color-canvas); color: var(--color-ink);
+      border: 1px solid var(--color-hairline); border-radius: 7px;
+      outline: none; transition: border-color .15s ease;
+    }
+    .adg-pn-field input:focus,
+    .adg-pn-field select:focus { border-color: var(--color-link); }
+    .adg-pn-field--check { flex-direction: row; align-items: center; gap: 6px; padding-top: 14px; }
+    .adg-pn-section-row {
+      border: 1px solid var(--color-hairline); border-radius: 10px;
+      padding: 10px; background: var(--color-canvas-soft);
+    }
+    .adg-pn-section-grid {
+      display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 8px;
+    }
+    .adg-pn-section-del {
+      margin-top: 8px; color: var(--color-danger, #ef4444) !important;
+      font-size: 11px; width: auto; height: auto; padding: 3px 8px;
+    }
+    .adg-pn-empty { font-size: 11px; color: var(--color-mute); margin: 0; }
+    .adg-pn-preview {
+      border: 1px solid var(--color-hairline); border-radius: 10px;
+      background: var(--color-canvas-soft); padding: 10px;
+    }
+    .adg-pn-preview-meta { font-size: 10px; color: var(--color-mute); margin-bottom: 6px; }
+    .adg-pn-preview-chips { display: flex; flex-wrap: wrap; gap: 5px; }
+    .adg-pn-chip {
+      font-size: 10px; font-weight: 600; font-variant-numeric: tabular-nums;
+      padding: 2px 7px; border-radius: 5px;
+      background: color-mix(in srgb, var(--color-link) 10%, transparent);
+      color: var(--color-link); border: 1px solid color-mix(in srgb, var(--color-link) 25%, transparent);
+    }
+    .adg-pn-chip--muted { background: transparent; color: var(--color-mute); border-style: dashed; border-color: var(--color-hairline); }
+    .adg-pn-preview-empty { font-size: 11px; color: var(--color-mute); }
+
+    /* Searchable font dropdown popover */
+    .adg-font-popover {
+      position: absolute; top: calc(100% + 4px); left: 0; z-index: 50;
+      width: 250px; background: var(--color-canvas);
+      border: 1px solid var(--color-hairline); border-radius: 10px;
+      box-shadow: 0 10px 25px -5px rgba(0, 0, 0, 0.1), 0 8px 10px -6px rgba(0, 0, 0, 0.05);
+      animation: adg-modal-fade-in 0.12s cubic-bezier(0.16, 1, 0.3, 1) both;
+    }
+    .adg-font-popover.hidden { display: none; }
+    .adg-font-scope-pill {
+      padding: 2px 6px; border-radius: 4px; border: 1px solid var(--color-hairline);
+      background: var(--color-canvas); color: var(--color-mute); cursor: pointer;
+      font-size: 10px; font-weight: 600; transition: all .12s ease;
+    }
+    .adg-font-scope-pill:hover { border-color: var(--color-link); color: var(--color-ink); }
+    .adg-font-scope-pill.is-active {
+      background: var(--color-link); color: #fff; border-color: var(--color-link);
+    }
+    .adg-font-item {
+      display: flex; align-items: center; justify-content: space-between;
+      width: 100%; padding: 6px 8px; border-radius: 6px;
+      cursor: pointer; text-align: left; transition: background .12s ease;
+      background: transparent; border: none; color: var(--color-ink);
+    }
+    .adg-font-item:hover, .adg-font-item:focus {
+      background: var(--color-canvas-soft-2); outline: none;
+    }
+    .adg-font-item.is-selected {
+      background: color-mix(in srgb, var(--color-link) 10%, transparent);
+      color: var(--color-link); font-weight: 700;
+    }
+    .adg-font-badge {
+      font-size: 9px; padding: 1px 4px; border-radius: 3px;
+      background: var(--color-canvas-soft); color: var(--color-mute);
+    }
+
+    /* Global Typography Modal */
+    .adg-typo-preset-btn {
+      border: 1px solid var(--color-hairline);
+      background: var(--color-canvas);
+      border-radius: 10px; padding: 10px; text-align: left;
+      cursor: pointer; transition: all 0.15s ease;
+    }
+    .adg-typo-preset-btn:hover {
+      border-color: var(--color-link);
+      transform: translateY(-1px);
+      box-shadow: 0 4px 12px -2px rgba(0, 0, 0, 0.05);
+    }
+    .adg-typo-preset-btn.is-active {
+      border-color: var(--color-link) !important;
+      box-shadow: 0 0 0 2px color-mix(in srgb, var(--color-link) 25%, transparent);
+      background: color-mix(in srgb, var(--color-link) 3%, var(--color-canvas));
+    }
+
+    @keyframes adg-modal-fade-in { from { opacity: 0; transform: scale(0.98); } to { opacity: 1; transform: scale(1); } }
+
+    .adg-ed-sidebar-backdrop {
+      display: none;
+      position: fixed; inset: 0; top: 48px; z-index: 89;
+      background: rgba(15, 23, 42, 0.4);
+      backdrop-filter: blur(2px);
+      -webkit-backdrop-filter: blur(2px);
+      opacity: 0;
+      transition: opacity 0.2s ease;
+      pointer-events: none;
+    }
+
+    @media (max-width: 768px) {
+      /* Left Sidebar Drawer on Mobile */
+      .adg-ed-sidebar {
+        position: fixed;
+        top: 48px;
+        bottom: 0;
+        left: 0;
+        z-index: 90;
+        width: min(290px, 86vw);
+        height: calc(100vh - 48px);
+        background: var(--color-canvas);
+        box-shadow: 4px 0 24px rgba(0, 0, 0, 0.15);
+        transform: translateX(-100%);
+        transition: transform 0.22s cubic-bezier(0.16, 1, 0.3, 1);
+      }
+      .adg-ed-sidebar.open {
+        transform: translateX(0);
+      }
+      .adg-ed-body:has(.adg-ed-sidebar.open) .adg-ed-sidebar-backdrop {
+        display: block;
+        opacity: 1;
+        pointer-events: auto;
+      }
+
+      /* Canvas scaling & zero horizontal overflow */
+      .adg-ed-canvas-wrap {
+        overflow-x: hidden;
+      }
+      .adg-ed-canvas {
+        padding: 16px 8px 64px;
+        gap: 16px;
+      }
+
+      /* Floating toolbars clamped to screen width */
+      .adg-ed-tablebar {
+        max-width: calc(100vw - 16px);
+        overflow-x: auto;
+        -webkit-overflow-scrolling: touch;
+        scrollbar-width: none;
+        border-radius: 12px;
+        padding: 5px 8px;
+        left: 8px !important;
+        transform: translateY(-100%) !important;
+      }
+      .adg-ed-tablebar::-webkit-scrollbar { display: none; }
+
+      .adg-ed-context-bar {
+        max-width: calc(100vw - 16px);
+        overflow-x: auto;
+        -webkit-overflow-scrolling: touch;
+        scrollbar-width: none;
+        border-radius: 12px;
+        padding: 4px 6px;
+      }
+      .adg-ed-context-bar::-webkit-scrollbar { display: none; }
+
+      .adg-ed-imgbar {
+        max-width: calc(100vw - 16px);
+        overflow-x: auto;
+        -webkit-overflow-scrolling: touch;
+        scrollbar-width: none;
+        border-radius: 12px;
+        padding: 4px 8px;
+      }
+      .adg-ed-imgbar::-webkit-scrollbar { display: none; }
+
+      /* Modals responsive */
+      .adg-ed-presets-card,
+      .adg-ed-toc-card,
+      .adg-shortcuts-card {
+        max-width: calc(100vw - 16px) !important;
+        padding: 16px 12px !important;
+        border-radius: 14px !important;
+      }
+      .adg-ed-findpanel {
+        padding: 8px 10px;
+      }
+      .adg-ed-findpanel input {
+        min-width: 0;
+        flex: 1 1 160px;
+      }
+    }
+  </style>
+
+  <div class="adg-ed-app">
+    <!-- TOP: shared document header (back · steps · title · save status) + tool row -->
+    <DocHeader
+      step="editor"
+      backId="adg-ed-back"
+      backLabel="Workspace"
+      titleId="adg-ed-doc-title"
+      hasDoc={true}
+    >
+      <span slot="actions" id="adg-ed-words" class="adg-hd-meta"></span>
+      <button slot="actions" id="adg-ed-sidebar-toggle" type="button" class="adg-hd-btn md:hidden" title="Toggle pages and outline drawer" aria-label="Toggle pages and outline drawer" aria-expanded="false">
+        <svg xmlns="http://www.w3.org/2000/svg" width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><line x1="8" y1="6" x2="21" y2="6"/><line x1="8" y1="12" x2="21" y2="12"/><line x1="8" y1="18" x2="21" y2="18"/><line x1="3" y1="6" x2="3.01" y2="6"/><line x1="3" y1="12" x2="3.01" y2="12"/><line x1="3" y1="18" x2="3.01" y2="18"/></svg>
+        <span class="adg-hd-btn-label">Pages</span>
+      </button>
+      <button slot="actions" id="adg-ed-save" type="button" class="adg-hd-btn" title="Save to browser storage">
+        <svg xmlns="http://www.w3.org/2000/svg" width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><path d="M19 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h11l5 5v11a2 2 0 0 1-2 2z"/><polyline points="17 21 17 13 7 13 7 21"/><polyline points="7 3 7 8 15 8"/></svg>
+        <span class="adg-hd-btn-label">Save</span>
+      </button>
+      <button slot="actions" id="adg-ed-preview" type="button" class="adg-hd-btn" title="Preview the rendered PDF">
+        <svg xmlns="http://www.w3.org/2000/svg" width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><path d="M2 3h6a4 4 0 0 1 4 4v14a3 3 0 0 0-3-3H2z"/><path d="M22 3h-6a4 4 0 0 0-4 4v14a3 3 0 0 1 3-3h7z"/></svg>
+        <span class="adg-hd-btn-label">Preview</span>
+      </button>
+      <button slot="actions" id="adg-ed-download" type="button" class="adg-hd-btn adg-hd-btn--primary" title="Download the PDF">
+        <svg xmlns="http://www.w3.org/2000/svg" width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><polyline points="7 10 12 15 17 10"/><line x1="12" y1="15" x2="12" y2="3"/></svg>
+        <span class="adg-hd-btn-label">Download PDF</span>
+      </button>
+
+      <!-- Formatting toolbar: history · text style · blocks · insert · document layout · page setup · zoom -->
+      <div slot="tools" class="adg-hd-tools" role="toolbar" aria-label="Formatting">
+        <!-- 1. History -->
+        <div class="adg-fmt-group" role="group" aria-label="History">
+          <button id="adg-ed-undo" type="button" class="adg-hd-btn" title="Undo (Ctrl+Z)" aria-label="Undo">
+            <svg xmlns="http://www.w3.org/2000/svg" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><polyline points="1 4 1 10 7 10"/><path d="M3.51 15a9 9 0 1 0 2.13-9.36L1 10"/></svg>
+          </button>
+          <button id="adg-ed-redo" type="button" class="adg-hd-btn" title="Redo (Ctrl+Y)" aria-label="Redo">
+            <svg xmlns="http://www.w3.org/2000/svg" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><polyline points="23 4 23 10 17 10"/><path d="M20.49 15a9 9 0 1 1-2.12-9.36L23 10"/></svg>
+          </button>
+        </div>
+
+        <span class="adg-hd-sep"></span>
+
+        <!-- 2. Text formatting: Character & Font style -->
+        <div class="adg-fmt-group" role="group" aria-label="Font and character style">
+          <!-- Searchable Font Family Dropdown -->
+          <div class="relative inline-flex items-center" id="adg-ed-font-family-wrap">
+            <button id="adg-ed-font-family-btn" type="button" class="adg-hd-select flex items-center justify-between gap-1 min-w-[100px] text-left cursor-pointer" title="Font family" aria-haspopup="dialog" aria-expanded="false">
+              <span id="adg-ed-font-family-label" class="truncate font-medium">Font</span>
+              <svg xmlns="http://www.w3.org/2000/svg" width="10" height="10" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><polyline points="6 9 12 15 18 9"/></svg>
+            </button>
+            <div id="adg-ed-font-dropdown" class="adg-font-popover hidden" role="dialog" aria-label="Choose font family">
+              <div class="p-2 border-b border-hairline bg-canvas-soft/40">
+                <div class="relative flex items-center mb-1.5">
+                  <svg class="absolute left-2 text-mute pointer-events-none" xmlns="http://www.w3.org/2000/svg" width="11" height="11" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><circle cx="11" cy="11" r="8"/><line x1="21" y1="21" x2="16.65" y2="16.65"/></svg>
+                  <input id="adg-ed-font-search" type="text" placeholder="Search fonts…" class="w-full pl-6 pr-2 py-1 text-[11px] rounded border border-hairline bg-canvas focus:outline-none focus:border-link" />
+                </div>
+                <div class="flex items-center gap-1 text-[10px]" id="adg-ed-font-scope-pills" role="radiogroup" aria-label="Font apply scope">
+                  <button type="button" class="adg-font-scope-pill is-active" data-font-scope="selection" title="Apply to selection">Selection</button>
+                  <button type="button" class="adg-font-scope-pill" data-font-scope="block" title="Apply to paragraph/block">Block</button>
+                  <button type="button" class="adg-font-scope-pill" data-font-scope="headings" title="Apply to headings">Headings</button>
+                  <button type="button" class="adg-font-scope-pill" data-font-scope="document" title="Apply to entire document">Doc</button>
+                </div>
+              </div>
+              <div class="adg-font-list max-h-56 overflow-y-auto p-1 text-xs" id="adg-ed-font-list"></div>
+            </div>
+          </div>
+
+          <select id="adg-ed-font-size" class="adg-hd-select" title="Font size" aria-label="Font size">
+            <option value="">Size</option>
+            <option value="9pt">9pt</option>
+            <option value="10pt">10pt</option>
+            <option value="10.5pt">10.5pt</option>
+            <option value="11pt">11pt</option>
+            <option value="12pt">12pt</option>
+            <option value="13pt">13pt</option>
+            <option value="14pt">14pt</option>
+            <option value="16pt">16pt</option>
+            <option value="18pt">18pt</option>
+            <option value="20pt">20pt</option>
+            <option value="24pt">24pt</option>
+            <option value="28pt">28pt</option>
+            <option value="32pt">32pt</option>
+            <option value="custom">Custom…</option>
+          </select>
+
+          <select id="adg-ed-font-weight" class="adg-hd-select" title="Font weight" aria-label="Font weight">
+            <option value="">Weight</option>
+            <option value="400">Regular (400)</option>
+            <option value="500">Medium (500)</option>
+            <option value="600">SemiBold (600)</option>
+            <option value="700">Bold (700)</option>
+            <option value="800">ExtraBold (800)</option>
+          </select>
+
+          <button id="adg-ed-bold" type="button" class="adg-hd-btn adg-hd-btn--icon" title="Bold (Ctrl+B)" aria-label="Bold"><b>B</b></button>
+          <button id="adg-ed-italic" type="button" class="adg-hd-btn adg-hd-btn--icon" title="Italic (Ctrl+I)" aria-label="Italic"><i>I</i></button>
+          <button id="adg-ed-underline" type="button" class="adg-hd-btn adg-hd-btn--icon" title="Underline (Ctrl+U)" aria-label="Underline"><u>U</u></button>
+          <button id="adg-ed-strike" type="button" class="adg-hd-btn adg-hd-btn--icon" title="Strikethrough (Ctrl+Shift+X)" aria-label="Strikethrough"><s>S</s></button>
+
+          <select id="adg-ed-text-color" class="adg-hd-select" title="Text color" aria-label="Text color">
+            <option value="">Color</option>
+            <option value="#0f172a">● Ink</option>
+            <option value="#2563eb" style="color:#2563eb;font-weight:700;">● Blue</option>
+            <option value="#059669" style="color:#059669;font-weight:700;">● Green</option>
+            <option value="#dc2626" style="color:#dc2626;font-weight:700;">● Red</option>
+            <option value="#d97706" style="color:#d97706;font-weight:700;">● Amber</option>
+            <option value="#7c3aed" style="color:#7c3aed;font-weight:700;">● Purple</option>
+            <option value="#64748b" style="color:#64748b;font-weight:700;">● Slate</option>
+          </select>
+          <button id="adg-ed-highlight" type="button" class="adg-hd-btn adg-hd-btn--icon" title="Highlight selection" aria-label="Highlight text">
+            <span style="background: #fef08a; color: #854d0e; padding: 0 3px; border-radius: 2px; font-weight: 750; font-size: 11px;">H</span>
+          </button>
+          <button id="adg-ed-clear-fmt" type="button" class="adg-hd-btn adg-hd-btn--icon" title="Clear formatting (Ctrl+\)" aria-label="Clear formatting">✕</button>
+        </div>
+
+        <span class="adg-hd-sep"></span>
+
+        <!-- 3. Text formatting: Paragraph, lists, alignment & spacing -->
+        <div class="adg-fmt-group" role="group" aria-label="Paragraph and block style">
+          <button type="button" class="adg-hd-btn adg-hd-btn--icon" data-block="heading1" title="Heading 1 (Ctrl+Alt+1)" aria-label="Heading 1" aria-pressed="false">H1</button>
+          <button type="button" class="adg-hd-btn adg-hd-btn--icon" data-block="heading2" title="Heading 2 (Ctrl+Alt+2)" aria-label="Heading 2" aria-pressed="false">H2</button>
+          <button type="button" class="adg-hd-btn adg-hd-btn--icon" data-block="heading3" title="Heading 3 (Ctrl+Alt+3)" aria-label="Heading 3" aria-pressed="false">H3</button>
+          <button type="button" class="adg-hd-btn adg-hd-btn--icon" data-block="paragraph" title="Normal text (Ctrl+Alt+0)" aria-label="Normal text" aria-pressed="false">¶</button>
+          <button type="button" class="adg-hd-btn adg-hd-btn--icon" data-block="bullet_list" title="Bullet list" aria-label="Bullet list" aria-pressed="false">
+            <svg xmlns="http://www.w3.org/2000/svg" width="14" height="14" viewBox="0 0 24 24" fill="currentColor"><circle cx="5" cy="7" r="1.7"/><circle cx="5" cy="12" r="1.7"/><circle cx="5" cy="17" r="1.7"/><rect x="9" y="6" width="11" height="2" rx="1"/><rect x="9" y="11" width="11" height="2" rx="1"/><rect x="9" y="16" width="11" height="2" rx="1"/></svg>
+          </button>
+          <button type="button" class="adg-hd-btn adg-hd-btn--icon" data-block="numbered_list" title="Numbered list" aria-label="Numbered list" aria-pressed="false">
+            <svg xmlns="http://www.w3.org/2000/svg" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><line x1="10" y1="6" x2="20" y2="6"/><line x1="10" y1="12" x2="20" y2="12"/><line x1="10" y1="18" x2="20" y2="18"/><path d="M4 4.5h1V8"/><path d="M3.2 12.2c.2-.6.9-1 1.4-.6.5.4.4 1.2-.2 1.7L3.2 15H5"/><path d="M3.4 18h1.4v2H3"/></svg>
+          </button>
+          <select id="adg-ed-block" class="adg-hd-select" title="Block style" aria-label="Block style">
+            <option value="paragraph">Paragraph</option>
+            <option value="heading1">Heading 1</option>
+            <option value="heading2">Heading 2</option>
+            <option value="heading3">Heading 3</option>
+            <option value="bullet_list">Bullet list</option>
+            <option value="numbered_list">Numbered list</option>
+            <option value="quote">Quote</option>
+            <option value="code_block">Code</option>
+          </select>
+          <button type="button" class="adg-hd-btn adg-hd-btn--icon" data-align="left" title="Align left" aria-label="Align left" aria-pressed="false">
+            <svg xmlns="http://www.w3.org/2000/svg" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round"><line x1="3" y1="6" x2="21" y2="6"/><line x1="3" y1="12" x2="14" y2="12"/><line x1="3" y1="18" x2="18" y2="18"/></svg>
+          </button>
+          <button type="button" class="adg-hd-btn adg-hd-btn--icon" data-align="center" title="Align centre" aria-label="Align centre" aria-pressed="false">
+            <svg xmlns="http://www.w3.org/2000/svg" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round"><line x1="3" y1="6" x2="21" y2="6"/><line x1="7" y1="12" x2="17" y2="12"/><line x1="5" y1="18" x2="19" y2="18"/></svg>
+          </button>
+          <button type="button" class="adg-hd-btn adg-hd-btn--icon" data-align="right" title="Align right" aria-label="Align right" aria-pressed="false">
+            <svg xmlns="http://www.w3.org/2000/svg" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round"><line x1="3" y1="6" x2="21" y2="6"/><line x1="10" y1="12" x2="21" y2="12"/><line x1="6" y1="18" x2="21" y2="18"/></svg>
+          </button>
+          <button type="button" class="adg-hd-btn adg-hd-btn--icon" data-align="justify" title="Justify" aria-label="Justify" aria-pressed="false">
+            <svg xmlns="http://www.w3.org/2000/svg" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round"><line x1="3" y1="6" x2="21" y2="6"/><line x1="3" y1="12" x2="21" y2="12"/><line x1="3" y1="18" x2="21" y2="18"/></svg>
+          </button>
+          <button id="adg-ed-outdent" type="button" class="adg-hd-btn adg-hd-btn--icon" title="Decrease indent (Shift+Tab)" aria-label="Decrease indent">
+            <svg xmlns="http://www.w3.org/2000/svg" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><line x1="21" y1="6" x2="11" y2="6"/><line x1="21" y1="12" x2="9" y2="12"/><line x1="21" y1="18" x2="11" y2="18"/><polyline points="7 8 3 12 7 16"/></svg>
+          </button>
+          <button id="adg-ed-indent" type="button" class="adg-hd-btn adg-hd-btn--icon" title="Increase indent (Tab)" aria-label="Increase indent">
+            <svg xmlns="http://www.w3.org/2000/svg" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><line x1="21" y1="6" x2="11" y2="6"/><line x1="21" y1="12" x2="9" y2="12"/><line x1="21" y1="18" x2="11" y2="18"/><polyline points="3 8 7 12 3 16"/></svg>
+          </button>
+          <select id="adg-ed-line-spacing" class="adg-hd-select" title="Line height" aria-label="Line height">
+            <option value="1.4">1.4 Compact</option>
+            <option value="1.55" selected>1.55 Normal</option>
+            <option value="1.75">1.75 Relaxed</option>
+            <option value="2.0">2.0 Double</option>
+          </select>
+          <select id="adg-ed-letter-spacing" class="adg-hd-select" title="Letter spacing / Tracking" aria-label="Letter spacing">
+            <option value="">Tracking</option>
+            <option value="-0.02em">Tight (-0.02em)</option>
+            <option value="normal">Normal</option>
+            <option value="0.02em">Wide (+0.02em)</option>
+            <option value="0.05em">Wider (+0.05em)</option>
+          </select>
+          <select id="adg-ed-para-spacing" class="adg-hd-select" title="Paragraph spacing" aria-label="Paragraph spacing">
+            <option value="">Spacing</option>
+            <option value="6pt">6pt Compact</option>
+            <option value="10pt">10pt Normal</option>
+            <option value="14pt">14pt Relaxed</option>
+            <option value="18pt">18pt Wide</option>
+          </select>
+        </div>
+
+        <span class="adg-hd-sep"></span>
+
+        <!-- 4. Content insertion -->
+        <div class="adg-fmt-group" role="group" aria-label="Insert elements">
+          <button id="adg-ed-insert-paragraph" type="button" class="adg-hd-btn flex items-center gap-1" title="Insert paragraph below (+)" aria-label="Insert paragraph">
+            <svg xmlns="http://www.w3.org/2000/svg" width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><line x1="12" y1="5" x2="12" y2="19"/><line x1="5" y1="12" x2="19" y2="12"/></svg>
+            <span class="adg-hd-btn-label">¶ Para</span>
+          </button>
+          <button id="adg-ed-insert-table" type="button" class="adg-hd-btn flex items-center gap-1" title="Insert 2×3 table" aria-label="Insert table">
+            <svg xmlns="http://www.w3.org/2000/svg" width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="3" width="18" height="18" rx="2"/><line x1="3" y1="9" x2="21" y2="9"/><line x1="3" y1="15" x2="21" y2="15"/><line x1="12" y1="3" x2="12" y2="21"/></svg>
+            <span class="adg-hd-btn-label">Table</span>
+          </button>
+          <button id="adg-ed-insert-image" type="button" class="adg-hd-btn flex items-center gap-1" title="Insert image from device" aria-label="Insert image">
+            <svg xmlns="http://www.w3.org/2000/svg" width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="3" width="18" height="18" rx="2"/><circle cx="8.5" cy="8.5" r="1.5"/><polyline points="21 15 16 10 5 21"/></svg>
+            <span class="adg-hd-btn-label">Image</span>
+          </button>
+        </div>
+
+        <span class="adg-hd-sep"></span>
+
+        <!-- 5. Document Layout Toolbar: Header & Footer, Page Numbers, Cover, TOC, Break -->
+        <div class="adg-fmt-group" role="group" aria-label="Document layout">
+          <button id="adg-ed-hf-btn" type="button" class="adg-hd-btn flex items-center gap-1.5" title="Headers &amp; Footers settings" aria-label="Header and Footer">
+            <svg xmlns="http://www.w3.org/2000/svg" width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.3" stroke-linecap="round" stroke-linejoin="round"><path d="M4 3h16v3H4z"/><path d="M4 18h16v3H4z"/><path d="M4 10h16"/><path d="M4 14h16"/></svg>
+            <span class="adg-hd-btn-label">Header &amp; Footer</span>
+          </button>
+          <button id="adg-ed-pn-settings-btn" type="button" class="adg-hd-btn flex items-center gap-1.5" title="Page numbering settings and format" aria-label="Page Numbers">
+            <svg xmlns="http://www.w3.org/2000/svg" width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.3" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="3" width="18" height="18" rx="2"/><line x1="8" y1="15" x2="8" y2="17"/><line x1="12" y1="15" x2="12" y2="17"/><path d="M8 11h2"/><path d="M13 8h3v3h-3z"/><line x1="16" y1="15" x2="16" y2="17"/></svg>
+            <span class="adg-hd-btn-label">Page Numbers</span>
+          </button>
+          <button id="adg-ed-toggle-cover" type="button" class="adg-hd-btn flex items-center gap-1" title="Show / edit the cover page" aria-pressed="false">
+            <svg xmlns="http://www.w3.org/2000/svg" width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><path d="M4 19.5A2.5 2.5 0 0 1 6.5 17H20"/><path d="M6.5 2H20v20H6.5A2.5 2.5 0 0 1 4 19.5v-15A2.5 2.5 0 0 1 6.5 2z"/></svg>
+            <span class="adg-hd-btn-label">Cover</span>
+          </button>
+          <div class="inline-flex items-center">
+            <button id="adg-ed-toggle-toc" type="button" class="adg-hd-btn flex items-center gap-1" title="Show / edit the table of contents" aria-pressed="false">
+              <svg xmlns="http://www.w3.org/2000/svg" width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><line x1="8" y1="6" x2="21" y2="6"/><line x1="8" y1="12" x2="21" y2="12"/><line x1="8" y1="18" x2="21" y2="18"/><line x1="3" y1="6" x2="3.01" y2="6"/><line x1="3" y1="12" x2="3.01" y2="12"/><line x1="3" y1="18" x2="3.01" y2="18"/></svg>
+              <span class="adg-hd-btn-label">TOC</span>
+            </button>
+            <button id="adg-ed-toc-settings-btn" type="button" class="adg-hd-btn adg-hd-btn--icon" title="Table of Contents Settings & Presets" aria-label="TOC Settings">
+              <svg xmlns="http://www.w3.org/2000/svg" width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 0 1 0 2.83 2 2 0 0 1-2.83 0l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 0 1-2 2 2 2 0 0 1-2-2v-.09A1.65 1.65 0 0 0 9 19.4a1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 0 1-2.83 0 2 2 0 0 1 0-2.83l.06-.06a1.65 1.65 0 0 0 .33-1.82 1.65 1.65 0 0 0-1.51-1H3a2 2 0 0 1-2-2 2 2 0 0 1 2-2h.09A1.65 1.65 0 0 0 4.6 9a1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 0 1 0-2.83 2 2 0 0 1 2.83 0l.06.06a1.65 1.65 0 0 0 1.82.33H9a1.65 1.65 0 0 0 1-1.51V3a2 2 0 0 1 2-2 2 2 0 0 1 2 2v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 0 1 2.83 0 2 2 0 0 1 0 2.83l-.06.06a1.65 1.65 0 0 0-.33 1.82V9a1.65 1.65 0 0 0 1.51 1H21a2 2 0 0 1 2 2 2 2 0 0 1-2 2h-.09a1.65 1.65 0 0 0-1.51 1z"/></svg>
+            </button>
+          </div>
+          <button id="adg-ed-insert-pagebreak" type="button" class="adg-hd-btn flex items-center gap-1" title="Insert page break (Ctrl+Enter)" aria-label="Insert page break">
+            <svg xmlns="http://www.w3.org/2000/svg" width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.3" stroke-linecap="round" stroke-linejoin="round"><line x1="3" y1="12" x2="21" y2="12" stroke-dasharray="3 3"/><polyline points="8 7 12 3 16 7"/><polyline points="8 17 12 21 16 17"/></svg>
+            <span class="adg-hd-btn-label">Break</span>
+          </button>
+        </div>
+
+        <span class="adg-hd-sep"></span>
+
+        <!-- 6. Page setup, design & search -->
+        <div class="adg-fmt-group" role="group" aria-label="Page setup and style">
+          <select id="adg-ed-page-size" class="adg-hd-select" title="Page size" aria-label="Page size">
+            <option value="A4">A4</option>
+            <option value="Letter">Letter</option>
+          </select>
+          <select id="adg-ed-page-margins" class="adg-hd-select" title="Margins" aria-label="Page margins">
+            <option value="normal">Normal</option>
+            <option value="narrow">Narrow</option>
+            <option value="wide">Wide</option>
+          </select>
+          <select id="adg-ed-doc-style" class="adg-hd-select" title="Document style" aria-label="Document style">
+            <option value="academic">Academic</option>
+            <option value="professional">Professional</option>
+            <option value="minimal">Minimal</option>
+            <option value="classic">Classic</option>
+            <option value="modern">Modern</option>
+          </select>
+          <button id="adg-ed-presets-btn" type="button" class="adg-hd-btn flex items-center gap-1" title="Smart Format Presets" aria-label="Smart Format Presets">
+            <svg xmlns="http://www.w3.org/2000/svg" width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.3" stroke-linecap="round" stroke-linejoin="round"><rect width="18" height="18" x="3" y="3" rx="2"/><path d="M3 9h18"/><path d="M9 21V9"/></svg>
+            <span class="hidden xl:inline text-xs font-medium">Presets</span>
+          </button>
+          <button id="adg-ed-typography-btn" type="button" class="adg-hd-btn flex items-center gap-1" title="Global Typography Settings" aria-label="Typography Settings">
+            <span class="font-serif font-bold text-xs" style="font-family:Georgia,serif;">Aa</span>
+            <span class="hidden xl:inline text-xs font-medium">Typography</span>
+          </button>
+          <button id="adg-ed-find-toggle" type="button" class="adg-hd-btn flex items-center gap-1" title="Find in document (Ctrl+F)" aria-expanded="false">
+            <svg xmlns="http://www.w3.org/2000/svg" width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><circle cx="11" cy="11" r="8"/><line x1="21" y1="21" x2="16.65" y2="16.65"/></svg>
+            <span class="adg-hd-btn-label">Find</span>
+          </button>
+        </div>
+
+        <span class="adg-hd-spacer"></span>
+
+        <!-- 7. Zoom -->
+        <div class="adg-fmt-group" role="group" aria-label="Zoom">
+          <button id="adg-ed-zoom-out" type="button" class="adg-hd-zoom-btn" title="Zoom out" aria-label="Zoom out">−</button>
+          <span id="adg-ed-zoom-label" class="adg-hd-zoom-label">100%</span>
+          <button id="adg-ed-zoom-in" type="button" class="adg-hd-zoom-btn" title="Zoom in" aria-label="Zoom in">+</button>
+        </div>
+      </div>
+    </DocHeader>
+
+    <!-- Find and Replace panel -->
+    <div id="adg-ed-findpanel" class="adg-ed-findpanel" role="search">
+      <div class="adg-ed-findrow">
+        <svg xmlns="http://www.w3.org/2000/svg" width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><circle cx="11" cy="11" r="8"/><line x1="21" y1="21" x2="16.65" y2="16.65"/></svg>
+        <input id="adg-ed-find-input" type="text" placeholder="Find in document (Ctrl+F)…" aria-label="Find in document" />
+        <span id="adg-ed-find-count" class="adg-ed-findcount">0</span>
+        <button id="adg-ed-find-prev" type="button" class="adg-hd-btn adg-hd-btn--icon" title="Previous match (Shift+Enter)" aria-label="Previous match">
+          <svg xmlns="http://www.w3.org/2000/svg" width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><polyline points="18 15 12 9 6 15"/></svg>
+        </button>
+        <button id="adg-ed-find-next" type="button" class="adg-hd-btn adg-hd-btn--icon" title="Next match (Enter)" aria-label="Next match">
+          <svg xmlns="http://www.w3.org/2000/svg" width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><polyline points="6 9 12 15 18 9"/></svg>
+        </button>
+        <button id="adg-ed-find-case" type="button" class="adg-hd-btn adg-hd-btn--icon" title="Match case" aria-pressed="false" aria-label="Match case">
+          <span style="font-size:11px;font-weight:700;">Aa</span>
+        </button>
+        <button id="adg-ed-find-toggle-replace" type="button" class="adg-hd-btn" title="Toggle replace mode (Ctrl+H)" aria-pressed="false">
+          <span class="adg-hd-btn-label">Replace</span>
+        </button>
+        <button id="adg-ed-find-close" type="button" class="adg-hd-btn adg-hd-btn--icon" title="Close (Escape)" aria-label="Close find">
+          <svg xmlns="http://www.w3.org/2000/svg" width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><line x1="18" y1="6" x2="6" y2="18"/><line x1="6" y1="6" x2="18" y2="18"/></svg>
+        </button>
+      </div>
+      <div id="adg-ed-replacerow" class="adg-ed-replacerow hidden">
+        <svg xmlns="http://www.w3.org/2000/svg" width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><path d="M14 9V5a3 3 0 0 0-3-3l-4 9v11h11.28a2 2 0 0 0 2-1.7l1.38-9a2 2 0 0 0-2-2.3zM7 22H4a2 2 0 0 1-2-2v-7a2 2 0 0 1 2-2h3"/></svg>
+        <input id="adg-ed-replace-input" type="text" placeholder="Replace with…" aria-label="Replace with" />
+        <button id="adg-ed-replace-btn" type="button" class="adg-hd-btn" title="Replace current match">
+          <span class="adg-hd-btn-label">Replace</span>
+        </button>
+        <button id="adg-ed-replace-all-btn" type="button" class="adg-hd-btn" title="Replace all occurrences">
+          <span class="adg-hd-btn-label">Replace All</span>
+        </button>
+      </div>
+    </div>
+
+    <!-- Image toolbar (shown when an imported/inserted image is selected) -->
+    <div id="adg-ed-imgbar" class="adg-ed-imgbar" role="toolbar" aria-label="Image tools" hidden>
+      <span class="adg-ed-imgbar-label">Image</span>
+      <button type="button" class="adg-hd-btn adg-hd-btn--icon" data-img-align="left" title="Align left" aria-label="Align image left">
+        <svg xmlns="http://www.w3.org/2000/svg" width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><line x1="21" y1="6" x2="3" y2="6"/><line x1="15" y1="12" x2="3" y2="12"/><line x1="17" y1="18" x2="3" y2="18"/></svg>
+      </button>
+      <button type="button" class="adg-hd-btn adg-hd-btn--icon" data-img-align="center" title="Align center" aria-label="Center image">
+        <svg xmlns="http://www.w3.org/2000/svg" width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><line x1="21" y1="6" x2="3" y2="6"/><line x1="18" y1="12" x2="6" y2="12"/><line x1="19" y1="18" x2="5" y2="18"/></svg>
+      </button>
+      <button type="button" class="adg-hd-btn adg-hd-btn--icon" data-img-align="right" title="Align right" aria-label="Align image right">
+        <svg xmlns="http://www.w3.org/2000/svg" width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><line x1="21" y1="6" x2="3" y2="6"/><line x1="21" y1="12" x2="9" y2="12"/><line x1="21" y1="18" x2="7" y2="18"/></svg>
+      </button>
+      <select id="adg-ed-img-width" class="adg-ed-imgwidth" aria-label="Image width">
+        <option value="40">40% wide</option>
+        <option value="50">50% wide</option>
+        <option value="65">65% wide</option>
+        <option value="80">80% wide</option>
+        <option value="100">100% wide</option>
+      </select>
+      <span class="adg-hd-sep"></span>
+      <button id="adg-ed-img-replace" type="button" class="adg-hd-btn adg-hd-btn--icon" title="Replace image from your device">
+        <svg xmlns="http://www.w3.org/2000/svg" width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><path d="M3 12a9 9 0 0 1 15-6.7L21 8"/><path d="M21 3v5h-5"/><path d="M21 12a9 9 0 0 1-15 6.7L3 16"/><path d="M3 21v-5h5"/></svg>
+        Replace
+      </button>
+      <button id="adg-ed-img-delete" type="button" class="adg-hd-btn adg-hd-btn--danger" title="Delete image">
+        <svg xmlns="http://www.w3.org/2000/svg" width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><path d="M3 6h18"/><path d="M19 6v14a2 2 0 0 1-2 2H7a2 2 0 0 1-2-2V6"/><path d="M8 6V4a2 2 0 0 1 2-2h4a2 2 0 0 1 2 2v2"/></svg>
+        Delete
+      </button>
+    </div>
+    <input id="adg-ed-img-input" type="file" accept="image/*" class="hidden" aria-hidden="true" tabindex="-1" />
+
+    <!-- Contextual Selection Toolbar -->
+    <div id="adg-ed-context-bar" class="adg-ed-context-bar hidden" role="toolbar" aria-label="Context formatting">
+      <button id="adg-ctx-bold" type="button" class="adg-ctx-btn" title="Bold (Ctrl+B)"><b>B</b></button>
+      <button id="adg-ctx-italic" type="button" class="adg-ctx-btn" title="Italic (Ctrl+I)"><i>I</i></button>
+      <button id="adg-ctx-underline" type="button" class="adg-ctx-btn" title="Underline (Ctrl+U)"><u>U</u></button>
+      <button id="adg-ctx-strike" type="button" class="adg-ctx-btn" title="Strikethrough"><s>S</s></button>
+      <span class="adg-ctx-sep"></span>
+      <button id="adg-ctx-h1" type="button" class="adg-ctx-btn" title="Heading 1 (Ctrl+Alt+1)">H1</button>
+      <button id="adg-ctx-h2" type="button" class="adg-ctx-btn" title="Heading 2 (Ctrl+Alt+2)">H2</button>
+      <button id="adg-ctx-h3" type="button" class="adg-ctx-btn" title="Heading 3 (Ctrl+Alt+3)">H3</button>
+      <button id="adg-ctx-p" type="button" class="adg-ctx-btn" title="Normal text (Ctrl+Alt+0)">¶</button>
+      <button id="adg-ctx-bullet" type="button" class="adg-ctx-btn" title="Bullet List">•</button>
+      <span class="adg-ctx-sep"></span>
+      <button id="adg-ctx-align-left" type="button" class="adg-ctx-btn" title="Align Left">
+        <svg width="11" height="11" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><line x1="17" y1="10" x2="3" y2="10"/><line x1="21" y1="6" x2="3" y2="6"/><line x1="21" y1="14" x2="3" y2="14"/><line x1="17" y1="18" x2="3" y2="18"/></svg>
+      </button>
+      <button id="adg-ctx-align-center" type="button" class="adg-ctx-btn" title="Align Center">
+        <svg width="11" height="11" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><line x1="18" y1="10" x2="6" y2="10"/><line x1="21" y1="6" x2="3" y2="6"/><line x1="21" y1="14" x2="3" y2="14"/><line x1="18" y1="18" x2="6" y2="18"/></svg>
+      </button>
+      <button id="adg-ctx-align-right" type="button" class="adg-ctx-btn" title="Align Right">
+        <svg width="11" height="11" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><line x1="21" y1="10" x2="7" y2="10"/><line x1="21" y1="6" x2="3" y2="6"/><line x1="21" y1="14" x2="3" y2="14"/><line x1="21" y1="18" x2="7" y2="18"/></svg>
+      </button>
+      <span class="adg-ctx-sep"></span>
+      <button id="adg-ctx-highlight" type="button" class="adg-ctx-btn" title="Highlight text">
+        <span style="background: #fef08a; color: #854d0e; padding: 0 4px; border-radius: 2px; font-weight: 750;">A</span>
+      </button>
+      <button id="adg-ctx-clear" type="button" class="adg-ctx-btn" title="Clear formatting">✕</button>
+    </div>
+
+    <!-- Contextual Table Toolbar -->
+    <div id="adg-ed-tablebar" class="adg-ed-tablebar hidden" role="toolbar" aria-label="Table tools">
+      <span class="adg-ed-tablebar-label">
+        <svg xmlns="http://www.w3.org/2000/svg" width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><rect x="3" y="3" width="18" height="18" rx="2"/><line x1="3" y1="9" x2="21" y2="9"/><line x1="3" y1="15" x2="21" y2="15"/><line x1="12" y1="3" x2="12" y2="21"/></svg>
+        Table
+      </span>
+      <div class="adg-tbl-btn-group">
+        <button id="adg-tbl-add-row-above" type="button" class="adg-tbl-btn" title="Insert Row Above">+ Row ↑</button>
+        <button id="adg-tbl-add-row-below" type="button" class="adg-tbl-btn" title="Insert Row Below">+ Row ↓</button>
+        <button id="adg-tbl-del-row" type="button" class="adg-tbl-btn" title="Delete Row">- Row</button>
+      </div>
+      <span class="adg-tbl-sep"></span>
+      <div class="adg-tbl-btn-group">
+        <button id="adg-tbl-add-col-left" type="button" class="adg-tbl-btn" title="Insert Column Left">+ Col ←</button>
+        <button id="adg-tbl-add-col-right" type="button" class="adg-tbl-btn" title="Insert Column Right">+ Col →</button>
+        <button id="adg-tbl-del-col" type="button" class="adg-tbl-btn" title="Delete Column">- Col</button>
+      </div>
+      <span class="adg-tbl-sep"></span>
+      <div class="adg-tbl-btn-group">
+        <button id="adg-tbl-align-left" type="button" class="adg-tbl-btn adg-tbl-btn--icon" title="Align Left">
+          <svg width="11" height="11" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><line x1="17" y1="10" x2="3" y2="10"/><line x1="21" y1="6" x2="3" y2="6"/><line x1="21" y1="14" x2="3" y2="14"/><line x1="17" y1="18" x2="3" y2="18"/></svg>
+        </button>
+        <button id="adg-tbl-align-center" type="button" class="adg-tbl-btn adg-tbl-btn--icon" title="Align Center">
+          <svg width="11" height="11" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><line x1="18" y1="10" x2="6" y2="10"/><line x1="21" y1="6" x2="3" y2="6"/><line x1="21" y1="14" x2="3" y2="14"/><line x1="18" y1="18" x2="6" y2="18"/></svg>
+        </button>
+        <button id="adg-tbl-align-right" type="button" class="adg-tbl-btn adg-tbl-btn--icon" title="Align Right">
+          <svg width="11" height="11" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><line x1="21" y1="10" x2="7" y2="10"/><line x1="21" y1="6" x2="3" y2="6"/><line x1="21" y1="14" x2="3" y2="14"/><line x1="21" y1="18" x2="7" y2="18"/></svg>
+        </button>
+      </div>
+      <span class="adg-tbl-sep"></span>
+      <select id="adg-tbl-cell-bg" class="adg-tbl-select" title="Cell Shading">
+        <option value="">Color: None</option>
+        <option value="#f8fafc">Slate Grey</option>
+        <option value="#eff6ff">Light Blue</option>
+        <option value="#fef3c7">Light Amber</option>
+        <option value="#f0fdf4">Light Green</option>
+        <option value="#faf5ff">Light Purple</option>
+      </select>
+      <select id="adg-tbl-border-style" class="adg-tbl-select" title="Border Style">
+        <option value="clean">Borders: Clean</option>
+        <option value="grid">Borders: Grid</option>
+        <option value="none">Borders: None</option>
+      </select>
+      <span class="adg-tbl-sep"></span>
+      <button id="adg-tbl-merge-cells" type="button" class="adg-tbl-btn" title="Merge Cell Right">Merge</button>
+      <button id="adg-tbl-split-cell" type="button" class="adg-tbl-btn" title="Split Cell">Split</button>
+      <span class="adg-tbl-sep"></span>
+      <button id="adg-tbl-del-table" type="button" class="adg-tbl-btn adg-tbl-btn--danger" title="Delete Table">
+        <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><path d="M3 6h18"/><path d="M19 6v14a2 2 0 0 1-2 2H7a2 2 0 0 1-2-2V6"/><path d="M8 6V4a2 2 0 0 1 2-2h4a2 2 0 0 1 2 2v2"/></svg>
+        Delete Table
+      </button>
+    </div>
+
+    <!-- Right-click Table Context Menu -->
+    <div id="adg-ed-table-context-menu" class="adg-ed-table-menu hidden" role="menu" aria-label="Table options">
+      <div class="adg-table-menu-item" data-menu-action="add-row-above">
+        <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><line x1="12" y1="5" x2="12" y2="19"/><line x1="5" y1="12" x2="19" y2="12"/></svg>
+        Insert Row Above
+      </div>
+      <div class="adg-table-menu-item" data-menu-action="add-row-below">
+        <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><line x1="12" y1="5" x2="12" y2="19"/><line x1="5" y1="12" x2="19" y2="12"/></svg>
+        Insert Row Below
+      </div>
+      <div class="adg-table-menu-item" data-menu-action="del-row">
+        <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><line x1="5" y1="12" x2="19" y2="12"/></svg>
+        Delete Row
+      </div>
+      <div class="adg-table-menu-sep"></div>
+      <div class="adg-table-menu-item" data-menu-action="add-col-left">
+        <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><line x1="12" y1="5" x2="12" y2="19"/><line x1="5" y1="12" x2="19" y2="12"/></svg>
+        Insert Column Left
+      </div>
+      <div class="adg-table-menu-item" data-menu-action="add-col-right">
+        <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><line x1="12" y1="5" x2="12" y2="19"/><line x1="5" y1="12" x2="19" y2="12"/></svg>
+        Insert Column Right
+      </div>
+      <div class="adg-table-menu-item" data-menu-action="del-col">
+        <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><line x1="5" y1="12" x2="19" y2="12"/></svg>
+        Delete Column
+      </div>
+      <div class="adg-table-menu-sep"></div>
+      <div class="adg-table-menu-item" data-menu-action="align-left">
+        <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><line x1="17" y1="10" x2="3" y2="10"/><line x1="21" y1="6" x2="3" y2="6"/><line x1="21" y1="14" x2="3" y2="14"/><line x1="17" y1="18" x2="3" y2="18"/></svg>
+        Align Left
+      </div>
+      <div class="adg-table-menu-item" data-menu-action="align-center">
+        <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><line x1="18" y1="10" x2="6" y2="10"/><line x1="21" y1="6" x2="3" y2="6"/><line x1="21" y1="14" x2="3" y2="14"/><line x1="18" y1="18" x2="6" y2="18"/></svg>
+        Align Center
+      </div>
+      <div class="adg-table-menu-item" data-menu-action="align-right">
+        <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><line x1="21" y1="10" x2="7" y2="10"/><line x1="21" y1="6" x2="3" y2="6"/><line x1="21" y1="14" x2="3" y2="14"/><line x1="21" y1="18" x2="7" y2="18"/></svg>
+        Align Right
+      </div>
+      <div class="adg-table-menu-sep"></div>
+      <div class="adg-table-menu-item" data-menu-action="merge-cells">
+        Merge Cell Right
+      </div>
+      <div class="adg-table-menu-item" data-menu-action="split-cell">
+        Split Cell
+      </div>
+      <div class="adg-table-menu-sep"></div>
+      <div class="adg-table-menu-item adg-table-menu-item--danger" data-menu-action="del-table">
+        <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M3 6h18"/><path d="M19 6v14a2 2 0 0 1-2 2H7a2 2 0 0 1-2-2V6"/><path d="M8 6V4a2 2 0 0 1 2-2h4a2 2 0 0 1 2 2v2"/></svg>
+        Delete Table
+      </div>
+    </div>
+
+    <!-- Body: sidebar + A4 page canvas -->
+    <div class="adg-ed-body">
+      <aside id="adg-ed-sidebar" class="adg-ed-sidebar" aria-label="Document pages, outline and inspector">
+        <div class="adg-ed-sidebar-head md:hidden flex items-center justify-between p-2.5 border-b border-hairline bg-canvas">
+          <span class="text-xs font-bold text-ink">Navigation</span>
+          <button id="adg-ed-sidebar-close" type="button" class="w-6 h-6 rounded flex items-center justify-center text-mute hover:text-ink cursor-pointer" aria-label="Close sidebar">✕</button>
+        </div>
+        <div class="adg-ed-side-tabs">
+          <button id="adg-ed-tab-pages" type="button" class="adg-ed-side-tab active">Pages<span id="adg-ed-pages-count" class="adg-ed-side-count"></span></button>
+          <button id="adg-ed-tab-outline" type="button" class="adg-ed-side-tab">Outline<span id="adg-ed-outline-count" class="adg-ed-side-count"></span></button>
+          <button id="adg-ed-tab-inspector" type="button" class="adg-ed-side-tab">Inspector</button>
+        </div>
+        <div id="adg-ed-thumbs" class="adg-ed-thumbs"></div>
+        <div id="adg-ed-outline" class="adg-ed-outline-scroll"></div>
+        <div id="adg-ed-inspector" class="adg-ed-inspector-panel" style="display: none;"></div>
+      </aside>
+      <div id="adg-ed-sidebar-backdrop" class="adg-ed-sidebar-backdrop" aria-hidden="true"></div>
+      <div class="adg-ed-canvas-wrap" id="adg-ed-canvas-wrap">
+        <div id="adg-ed-page-ind" class="adg-ed-page-ind"></div>
+        <div id="adg-ed-canvas" class="adg-ed-canvas"></div>
+
+        <!-- Inline Floating Inserter Line & Quick-Picker -->
+        <div id="adg-ed-inserter-line" class="adg-inserter-line hidden" aria-hidden="true">
+          <button type="button" id="adg-ed-inserter-btn" class="adg-inserter-btn" title="Insert content here">
+            <svg xmlns="http://www.w3.org/2000/svg" width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"><line x1="12" y1="5" x2="12" y2="19"/><line x1="5" y1="12" x2="19" y2="12"/></svg>
+          </button>
+        </div>
+        <div id="adg-ed-inserter-menu" class="adg-inserter-menu hidden" role="menu" aria-label="Insert content">
+          <button type="button" class="adg-ins-item" data-ins-type="paragraph">
+            <span class="adg-ins-icon">¶</span>
+            <span class="adg-ins-text">Paragraph</span>
+          </button>
+          <button type="button" class="adg-ins-item" data-ins-type="h1">
+            <span class="adg-ins-icon">H1</span>
+            <span class="adg-ins-text">Heading 1</span>
+          </button>
+          <button type="button" class="adg-ins-item" data-ins-type="h2">
+            <span class="adg-ins-icon">H2</span>
+            <span class="adg-ins-text">Heading 2</span>
+          </button>
+          <button type="button" class="adg-ins-item" data-ins-type="h3">
+            <span class="adg-ins-icon">H3</span>
+            <span class="adg-ins-text">Heading 3</span>
+          </button>
+          <button type="button" class="adg-ins-item" data-ins-type="bullet_list">
+            <span class="adg-ins-icon">•</span>
+            <span class="adg-ins-text">Bullet List</span>
+          </button>
+          <button type="button" class="adg-ins-item" data-ins-type="numbered_list">
+            <span class="adg-ins-icon">1.</span>
+            <span class="adg-ins-text">Numbered List</span>
+          </button>
+          <button type="button" class="adg-ins-item" data-ins-type="quote">
+            <span class="adg-ins-icon">”</span>
+            <span class="adg-ins-text">Quote</span>
+          </button>
+          <button type="button" class="adg-ins-item" data-ins-type="table">
+            <span class="adg-ins-icon">田</span>
+            <span class="adg-ins-text">Table</span>
+          </button>
+          <button type="button" class="adg-ins-item" data-ins-type="page_break">
+            <span class="adg-ins-icon">⤶</span>
+            <span class="adg-ins-text">Page Break</span>
+          </button>
+        </div>
+      </div>
+    </div>
+
+    <!-- Smart Format Presets Modal -->
+    <div id="adg-ed-presets-modal" class="adg-ed-presets-modal hidden" role="dialog" aria-modal="true" aria-label="Smart Format Presets">
+      <div class="adg-ed-presets-backdrop" id="adg-ed-presets-backdrop"></div>
+      <div class="adg-ed-presets-card">
+        <div class="adg-ed-presets-head">
+          <div class="flex items-center gap-2">
+            <svg xmlns="http://www.w3.org/2000/svg" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.3" stroke-linecap="round" stroke-linejoin="round" class="text-link"><rect width="18" height="18" x="3" y="3" rx="2"/><path d="M3 9h18"/><path d="M9 21V9"/></svg>
+            <h3 class="text-sm font-bold text-ink">Smart Format Presets</h3>
+          </div>
+          <button id="adg-ed-presets-close" type="button" class="adg-ed-presets-close-btn" aria-label="Close presets">✕</button>
+        </div>
+        <p class="text-xs text-mute mb-3">Apply a professional typographic preset with one click. Margins, fonts, headings, lists, and tables update instantly without losing any text or edits.</p>
+        <div class="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-5 gap-2" role="radiogroup" aria-label="Document format preset" id="adg-ed-presets-grid">
+          {styles.map(s => (
+            <button
+              type="button"
+              class={`adg-preset-card text-left rounded-lg border p-2 transition-all cursor-pointer select-none flex flex-col justify-between group relative`}
+              data-ed-style-preset={s.value}
+              role="radio"
+              title={`Apply ${s.label} preset`}
+            >
+              <div class="flex items-center justify-between gap-1 mb-1.5">
+                <span class="text-xs font-bold text-ink group-hover:text-link transition-colors truncate">{s.label}</span>
+                <span class="adg-preset-check w-3.5 h-3.5 rounded-full bg-link text-white flex items-center justify-center shrink-0 hidden">
+                  <svg xmlns="http://www.w3.org/2000/svg" width="8" height="8" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"><path d="M20 6 9 17l-5-5"/></svg>
+                </span>
+              </div>
+              <div class={`adg-mini-sheet adg-mini-${s.value} rounded border bg-white dark:bg-canvas p-1.5 mb-2 overflow-hidden shadow-xs relative pointer-events-none`}>
+                <div class="flex items-center justify-between mb-1 opacity-60">
+                  <div class="w-6 h-0.5 bg-gray-300 dark:bg-gray-600 rounded"></div>
+                  <div class="w-2 h-0.5 bg-gray-300 dark:bg-gray-600 rounded"></div>
+                </div>
+                <div class="adg-mini-head mb-1 truncate leading-tight font-semibold" style={`font-family: ${s.fontFamily}; color: ${s.accent};`}>
+                  {s.sampleHead}
+                </div>
+                <div class="space-y-0.5 mb-1.5">
+                  <div class="w-full h-1 bg-gray-200 dark:bg-gray-700 rounded-xs"></div>
+                  <div class="w-11/12 h-1 bg-gray-200 dark:bg-gray-700 rounded-xs"></div>
+                  <div class="w-4/5 h-1 bg-gray-200 dark:bg-gray-700 rounded-xs"></div>
+                </div>
+                <div class={`adg-mini-acc adg-mini-acc-${s.value} rounded-xs py-0.5 px-1 text-[7px] truncate leading-none font-medium`}>
+                  {s.font} · {s.tag}
+                </div>
+              </div>
+              <div class="pt-1 border-t border-hairline/60 flex items-center justify-between text-[10px]">
+                <span class="text-mute truncate">{s.font}</span>
+                <span class="font-medium text-ink/75 shrink-0">{s.tag}</span>
+              </div>
+            </button>
+          ))}
+        </div>
+      </div>
+    </div>
+
+    <!-- Table of Contents Settings Modal -->
+    <div id="adg-ed-toc-modal" class="adg-ed-toc-modal hidden" role="dialog" aria-modal="true" aria-label="Table of Contents Settings">
+      <div class="adg-ed-toc-backdrop" id="adg-ed-toc-backdrop"></div>
+      <div class="adg-ed-toc-card">
+        <div class="adg-ed-toc-head">
+          <div class="flex items-center gap-2">
+            <svg xmlns="http://www.w3.org/2000/svg" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.3" stroke-linecap="round" stroke-linejoin="round" class="text-link"><line x1="8" y1="6" x2="21" y2="6"/><line x1="8" y1="12" x2="21" y2="12"/><line x1="8" y1="18" x2="21" y2="18"/><line x1="3" y1="6" x2="3.01" y2="6"/><line x1="3" y1="12" x2="3.01" y2="12"/><line x1="3" y1="18" x2="3.01" y2="18"/></svg>
+            <h3 class="text-sm font-bold text-ink">Table of Contents Studio</h3>
+          </div>
+          <button id="adg-ed-toc-close" type="button" class="adg-ed-toc-close-btn" aria-label="Close TOC settings">✕</button>
+        </div>
+        <p class="text-xs text-mute mb-3">Customizable, intelligent Table of Contents with automatic heading synchronization, manual title overrides, and custom entries.</p>
+
+        <!-- Mode Navigation Tabs -->
+        <div class="flex items-center gap-1.5 border-b border-hairline pb-2 mb-3.5" role="tablist">
+          <button type="button" id="adg-toc-tab-styles" class="adg-toc-opt-pill is-active text-xs font-semibold px-3 py-1" role="tab" aria-selected="true">
+            Styles & Typesetting
+          </button>
+          <button type="button" id="adg-toc-tab-entries" class="adg-toc-opt-pill text-xs font-semibold px-3 py-1 flex items-center gap-1.5" role="tab" aria-selected="false">
+            <span>Entries & Hierarchy</span>
+            <span id="adg-toc-tab-entries-count" class="px-1.5 py-0.5 rounded-full text-[9px] font-bold bg-link/15 text-link">0</span>
+          </button>
+        </div>
+
+        <!-- Tab Panel 1: Styles & Layout -->
+        <div id="adg-toc-panel-styles" class="space-y-4">
+          <!-- Presets Selection Grid -->
+          <div>
+            <label class="block text-xs font-bold text-ink mb-1.5">TOC Style Preset</label>
+            <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-5 gap-2" role="radiogroup" aria-label="TOC style preset" id="adg-ed-toc-presets-grid">
+              {tocPresets.map(p => (
+                <button
+                  type="button"
+                  class="adg-toc-preset-btn select-none group"
+                  data-ed-toc-preset={p.value}
+                  role="radio"
+                  title={`Apply ${p.label} preset`}
+                >
+                  <div class="flex items-center justify-between gap-1 mb-1">
+                    <span class="text-xs font-bold text-ink group-hover:text-link transition-colors truncate">{p.label}</span>
+                    <span class="adg-toc-preset-check w-3.5 h-3.5 rounded-full bg-link text-white flex items-center justify-center shrink-0 hidden">
+                      <svg xmlns="http://www.w3.org/2000/svg" width="8" height="8" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"><path d="M20 6 9 17l-5-5"/></svg>
+                    </span>
+                  </div>
+                  <p class="text-[10px] text-mute mb-2 line-clamp-2 leading-tight">{p.desc}</p>
+                  <div class="rounded border border-hairline bg-canvas-soft/60 p-1.5 text-[9.5px] space-y-0.5 overflow-hidden pointer-events-none mb-1.5 font-mono">
+                    <div class="font-bold text-[8.5px] uppercase tracking-wider text-ink/80 truncate mb-0.5 border-b border-hairline/60 pb-0.5">{p.previewTitle}</div>
+                    <div class="flex items-center justify-between text-ink/90 font-semibold text-[8.5px]">
+                      <span class="truncate">{p.previewH1}</span>
+                      <span class="text-mute/70 mx-1">{p.dots}</span>
+                      <span class="shrink-0">{p.pg}</span>
+                    </div>
+                    <div class="flex items-center justify-between text-ink/70 pl-2 text-[8px]">
+                      <span class="truncate">{p.previewH2}</span>
+                      <span class="text-mute/50 mx-1">{p.dots}</span>
+                      <span class="shrink-0">3</span>
+                    </div>
+                  </div>
+                  <div class="pt-1 border-t border-hairline/60 flex items-center justify-between text-[9.5px]">
+                    <span class="text-mute truncate">{p.font}</span>
+                    <span class="font-medium text-link/85">{p.tag}</span>
+                  </div>
+                </button>
+              ))}
+            </div>
+          </div>
+
+          <!-- Options Configuration Form -->
+          <div class="grid grid-cols-1 sm:grid-cols-2 gap-3.5 pt-3 border-t border-hairline">
+            <!-- Heading Levels -->
+            <div>
+              <label class="block text-xs font-bold text-ink mb-1.5">Heading Hierarchy Depth</label>
+              <div class="flex items-center gap-1.5" id="adg-toc-level-group">
+                <button type="button" class="adg-toc-opt-pill flex-1 text-center" data-toc-max-level="1" title="Show only Heading 1">H1 Only</button>
+                <button type="button" class="adg-toc-opt-pill flex-1 text-center" data-toc-max-level="2" title="Show Heading 1 and 2">H1 & H2</button>
+                <button type="button" class="adg-toc-opt-pill flex-1 text-center is-active" data-toc-max-level="3" title="Show Heading 1, 2, and 3">H1, H2 & H3</button>
+              </div>
+              <p class="text-[10px] text-mute mt-1">Controls how deep the Table of Contents explores headings.</p>
+            </div>
+
+            <!-- Leader Style -->
+            <div>
+              <label class="block text-xs font-bold text-ink mb-1.5">Tabular Leader Style</label>
+              <div class="flex items-center gap-1.5" id="adg-toc-leader-group">
+                <button type="button" class="adg-toc-opt-pill flex-1 text-center is-active" data-toc-leader="dots" title="Dotted leader line">Dotted (…)</button>
+                <button type="button" class="adg-toc-opt-pill flex-1 text-center" data-toc-leader="dashes" title="Dashed leader line">Dashed (—)</button>
+                <button type="button" class="adg-toc-opt-pill flex-1 text-center" data-toc-leader="line" title="Solid hairline leader">Solid (─)</button>
+                <button type="button" class="adg-toc-opt-pill flex-1 text-center" data-toc-leader="none" title="No leader, whitespace only">None</button>
+              </div>
+              <p class="text-[10px] text-mute mt-1">Visual leader connecting titles to right-aligned page numbers.</p>
+            </div>
+
+            <!-- Vertical Density -->
+            <div>
+              <label class="block text-xs font-bold text-ink mb-1.5">Vertical Density & Spacing</label>
+              <div class="flex items-center gap-1.5" id="adg-toc-density-group">
+                <button type="button" class="adg-toc-opt-pill flex-1 text-center" data-toc-density="compact" title="Compact item spacing">Compact</button>
+                <button type="button" class="adg-toc-opt-pill flex-1 text-center is-active" data-toc-density="normal" title="Standard typographic spacing">Normal</button>
+                <button type="button" class="adg-toc-opt-pill flex-1 text-center" data-toc-density="relaxed" title="Generous airy spacing">Relaxed</button>
+              </div>
+              <p class="text-[10px] text-mute mt-1">Adjusts vertical rhythm between TOC lines.</p>
+            </div>
+
+            <!-- TOC Title -->
+            <div>
+              <label class="block text-xs font-bold text-ink mb-1.5" for="adg-toc-opt-title">TOC Header Title</label>
+              <input
+                id="adg-toc-opt-title"
+                type="text"
+                class="w-full h-8 px-2.5 text-xs bg-canvas border border-hairline rounded-md text-ink placeholder:text-mute focus:outline-none focus:border-link focus:ring-1 focus:ring-link/20 transition-all"
+                placeholder="Table of Contents"
+                value="Table of Contents"
+              />
+              <p class="text-[10px] text-mute mt-1">Custom title text shown above the Table of Contents.</p>
+            </div>
+
+            <!-- Numbering and Page Numbers Toggles -->
+            <div class="sm:col-span-2 space-y-1.5 pt-1">
+              <label class="flex items-center gap-2 cursor-pointer text-xs text-ink select-none">
+                <input id="adg-toc-opt-numbers" type="checkbox" checked class="accent-link w-3.5 h-3.5 cursor-pointer" />
+                <span>Show hierarchical section numbering (e.g. 1.1, 1.1.1)</span>
+              </label>
+              <label class="flex items-center gap-2 cursor-pointer text-xs text-ink select-none">
+                <input id="adg-toc-opt-pg" type="checkbox" checked class="accent-link w-3.5 h-3.5 cursor-pointer" />
+                <span>Display right-aligned page numbers</span>
+              </label>
+            </div>
+          </div>
+        </div>
+
+        <!-- Tab Panel 2: Entries & Content -->
+        <div id="adg-toc-panel-entries" class="hidden space-y-3">
+          <!-- Top Sync Status Banner -->
+          <div class="flex flex-wrap items-center justify-between gap-2 p-2.5 rounded-lg bg-canvas-soft border border-hairline text-xs">
+            <div class="flex items-center gap-2">
+              <span class="w-2.5 h-2.5 rounded-full bg-emerald-500 shrink-0"></span>
+              <span id="adg-toc-sync-status" class="font-medium text-ink">Synchronized with document headings</span>
+            </div>
+            <div class="flex items-center gap-1.5">
+              <button type="button" id="adg-toc-refresh-btn" class="adg-hd-btn text-xs py-1 px-2.5 flex items-center gap-1" title="Rescan and synchronize with document headings">
+                <svg width="11" height="11" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><path d="M21 2v6h-6"/><path d="M3 12a9 9 0 0 1 15-6.7L21 8"/><path d="M3 22v-6h6"/><path d="M21 12a9 9 0 0 1-15 6.7L3 16"/></svg>
+                <span>Refresh TOC</span>
+              </button>
+              <button type="button" id="adg-toc-reset-all-btn" class="adg-hd-btn text-xs py-1 px-2.5" title="Clear all title overrides and reset to original heading titles">Reset All Overrides</button>
+              <button type="button" id="adg-toc-add-manual-btn" class="adg-hd-btn adg-hd-btn--primary text-xs py-1 px-2.5" title="Add manual entry (e.g. Preface, Appendix, Glossary)">+ Add Manual Entry</button>
+            </div>
+          </div>
+
+          <!-- Entries Container -->
+          <div id="adg-toc-entries-list" class="space-y-1.5 max-h-[300px] overflow-y-auto pr-1"></div>
+
+          <p class="text-[10px] text-mute">Edit entry titles directly to create custom TOC display overrides without modifying source headings. Use ↺ to restore original heading text. Reorder entries with ▲/▼ or add manual items like Appendices.</p>
+        </div>
+
+        <!-- Live Preview Box -->
+        <div class="mt-4 pt-3 border-t border-hairline">
+          <div class="flex items-center justify-between mb-1.5">
+            <span class="text-xs font-bold text-ink flex items-center gap-1.5">
+              <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M2 12s3-7 10-7 10 7 10 7-3 7-10 7-10-7-10-7Z"/><circle cx="12" cy="12" r="3"/></svg>
+              Live TOC Preview
+            </span>
+            <span class="text-[10px] text-mute">Live typeset rendering</span>
+          </div>
+          <div id="adg-toc-modal-preview-box" class="p-3 rounded-lg border border-hairline bg-canvas-soft/80 max-h-[140px] overflow-y-auto font-sans text-xs"></div>
+        </div>
+
+        <!-- Footer Actions -->
+        <div class="flex items-center justify-end gap-2 pt-3 border-t border-hairline">
+          <button id="adg-ed-toc-cancel" type="button" class="adg-hd-btn">Cancel</button>
+          <button id="adg-ed-toc-apply" type="button" class="adg-hd-btn adg-hd-btn--primary">Apply to Document</button>
+        </div>
+      </div>
+    </div>
+
+    <!-- Page Numbering Settings Modal -->
+    <div id="adg-ed-pn-modal" class="adg-ed-toc-modal hidden" role="dialog" aria-modal="true" aria-label="Page Numbering Settings">
+      <div class="adg-ed-toc-backdrop" id="adg-ed-pn-backdrop"></div>
+      <div class="adg-ed-toc-card">
+        <div class="adg-ed-toc-head">
+          <div class="flex items-center gap-2">
+            <svg xmlns="http://www.w3.org/2000/svg" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.3" stroke-linecap="round" stroke-linejoin="round" class="text-link"><rect x="3" y="3" width="18" height="18" rx="2"/><line x1="8" y1="15" x2="8" y2="17"/><line x1="12" y1="15" x2="12" y2="17"/><path d="M8 11h2"/><path d="M13 8h3v3h-3z"/><line x1="16" y1="15" x2="16" y2="17"/></svg>
+            <h3 class="text-sm font-bold text-ink">Page Numbering</h3>
+          </div>
+          <button id="adg-ed-pn-close" type="button" class="adg-ed-toc-close-btn" aria-label="Close page numbering settings">✕</button>
+        </div>
+        <p class="text-xs text-mute mb-4">Choose where numbers appear, their format, page ranges, and per-section restarts. Numbers are computed from the real rendered page count.</p>
+
+        <label class="flex items-center gap-2 cursor-pointer text-xs font-semibold text-ink select-none mb-4">
+          <input id="adg-pn-enabled" type="checkbox" checked class="accent-link w-3.5 h-3.5 cursor-pointer" />
+          <span>Show page numbers in the document</span>
+        </label>
+
+        <div class="grid grid-cols-1 sm:grid-cols-2 gap-3.5 mb-4">
+          <div>
+            <label class="block text-xs font-bold text-ink mb-1.5">Position</label>
+            <div class="grid grid-cols-3 gap-1.5" id="adg-pn-position-group">
+              <button type="button" class="adg-toc-opt-pill text-center" data-pn-position="top-left" title="Top left">TL</button>
+              <button type="button" class="adg-toc-opt-pill text-center" data-pn-position="top-center" title="Top center">TC</button>
+              <button type="button" class="adg-toc-opt-pill text-center" data-pn-position="top-right" title="Top right">TR</button>
+              <button type="button" class="adg-toc-opt-pill text-center" data-pn-position="bottom-left" title="Bottom left">BL</button>
+              <button type="button" class="adg-toc-opt-pill text-center" data-pn-position="bottom-center" title="Bottom center">BC</button>
+              <button type="button" class="adg-toc-opt-pill text-center is-active" data-pn-position="bottom-right" title="Bottom right">BR</button>
+            </div>
+            <p class="text-[10px] text-mute mt-1">Anchor for the number on every numbered page.</p>
+          </div>
+
+          <div>
+            <label class="block text-xs font-bold text-ink mb-1.5">Number Format</label>
+            <div class="grid grid-cols-2 gap-1.5" id="adg-pn-format-group">
+              <button type="button" class="adg-toc-opt-pill text-center is-active" data-pn-format="arabic" title="Arabic numerals">1, 2, 3</button>
+              <button type="button" class="adg-toc-opt-pill text-center" data-pn-format="lower-roman" title="Lower case Roman numerals">i, ii, iii</button>
+              <button type="button" class="adg-toc-opt-pill text-center" data-pn-format="upper-roman" title="Upper case Roman numerals">I, II, III</button>
+              <button type="button" class="adg-toc-opt-pill text-center" data-pn-format="alphabetic" title="Alphabetic letters">A, B, C</button>
+            </div>
+            <p class="text-[10px] text-mute mt-1">Applies to every numbered page unless a range overrides it.</p>
+          </div>
+
+          <div>
+            <label class="block text-xs font-bold text-ink mb-1.5">Numbered Page Range</label>
+            <div class="flex items-center gap-2">
+              <label class="adg-pn-field flex-1"><span>From page</span>
+                <input id="adg-pn-start" type="number" min="1" step="1" placeholder="Auto" />
+              </label>
+              <label class="adg-pn-field flex-1"><span>To page</span>
+                <input id="adg-pn-end" type="number" min="1" step="1" placeholder="End" />
+              </label>
+            </div>
+            <p class="text-[10px] text-mute mt-1">Leave blank to start at first content page (cover &amp; TOC excluded).</p>
+          </div>
+
+          <div>
+            <label class="block text-xs font-bold text-ink mb-1.5">Starting Number &amp; Display</label>
+            <div class="flex items-center gap-2 mb-2">
+              <label class="adg-pn-field flex-1"><span>Start count at</span>
+                <input id="adg-pn-start-num" type="number" min="1" step="1" placeholder="1" value="1" />
+              </label>
+            </div>
+            <div class="space-y-1.5">
+              <label class="flex items-center gap-2 cursor-pointer text-xs text-ink select-none">
+                <input id="adg-pn-hide-first" type="checkbox" class="accent-link w-3.5 h-3.5 cursor-pointer" />
+                <span>Hide the number on the first numbered page</span>
+              </label>
+              <label class="flex items-center gap-2 cursor-pointer text-xs text-ink select-none">
+                <input id="adg-pn-show-total" type="checkbox" class="accent-link w-3.5 h-3.5 cursor-pointer" />
+                <span>Show as "Page X of Y"</span>
+              </label>
+            </div>
+          </div>
+        </div>
+
+        <div class="pt-3 border-t border-hairline mb-4">
+          <label class="flex items-center gap-2 cursor-pointer text-xs font-semibold text-ink select-none mb-2">
+            <input id="adg-pn-diff-odd-even" type="checkbox" class="accent-link w-3.5 h-3.5 cursor-pointer" />
+            <span>Use different positions for odd and even pages</span>
+          </label>
+          <div class="grid grid-cols-1 sm:grid-cols-2 gap-3.5">
+            <label class="adg-pn-field"><span>Odd pages</span>
+              <select id="adg-pn-odd-pos">
+                <option value="top-left">Top left</option>
+                <option value="top-center">Top center</option>
+                <option value="top-right">Top right</option>
+                <option value="bottom-left">Bottom left</option>
+                <option value="bottom-center">Bottom center</option>
+                <option value="bottom-right" selected>Bottom right</option>
+              </select>
+            </label>
+            <label class="adg-pn-field"><span>Even pages</span>
+              <select id="adg-pn-even-pos">
+                <option value="top-left">Top left</option>
+                <option value="top-center">Top center</option>
+                <option value="top-right">Top right</option>
+                <option value="bottom-left" selected>Bottom left</option>
+                <option value="bottom-center">Bottom center</option>
+                <option value="bottom-right">Bottom right</option>
+              </select>
+            </label>
+          </div>
+        </div>
+
+        <div class="pt-3 border-t border-hairline mb-4">
+          <label class="block text-xs font-bold text-ink mb-1.5" for="adg-pn-hidden">Hide Specific Pages</label>
+          <input id="adg-pn-hidden" type="text" class="w-full h-8 px-2.5 text-xs bg-canvas border border-hairline rounded-md text-ink placeholder:text-mute focus:outline-none focus:border-link focus:ring-1 focus:ring-link/20 transition-all" placeholder="e.g. 4, 7, 9" />
+          <p class="text-[10px] text-mute mt-1">Comma-separated physical page numbers. Hidden pages still advance the counter.</p>
+        </div>
+
+        <div class="pt-3 border-t border-hairline mb-4">
+          <div class="flex items-center justify-between mb-2">
+            <label class="block text-xs font-bold text-ink">Custom Ranges & Section Formats</label>
+            <button id="adg-pn-add-section" type="button" class="adg-hd-btn" style="height:auto;padding:4px 8px;font-size:11px;">+ Add range</button>
+          </div>
+          <div id="adg-pn-sections" class="space-y-2">
+            <p class="adg-pn-empty">No custom ranges yet. The document uses one continuous sequence.</p>
+          </div>
+          <p class="text-[10px] text-mute mt-1">Use ranges for front matter (e.g. lower-case roman) and a restart at page 1 for the body.</p>
+        </div>
+
+        <div class="pt-3 border-t border-hairline mb-4">
+          <label class="block text-xs font-bold text-ink mb-1.5">Live Preview</label>
+          <div id="adg-pn-preview" class="adg-pn-preview"></div>
+        </div>
+
+        <!-- Footer Actions -->
+        <div class="flex items-center justify-end gap-2 pt-3 border-t border-hairline">
+          <button id="adg-ed-pn-cancel" type="button" class="adg-hd-btn">Cancel</button>
+          <button id="adg-ed-pn-apply" type="button" class="adg-hd-btn adg-hd-btn--primary">Apply to Document</button>
+        </div>
+      </div>
+    </div>
+
+    <!-- Global Typography Settings Modal -->
+    <div id="adg-ed-typography-modal" class="adg-ed-toc-modal hidden" role="dialog" aria-modal="true" aria-label="Global Typography Settings">
+      <div class="adg-ed-toc-backdrop" id="adg-ed-typography-backdrop"></div>
+      <div class="adg-ed-toc-card max-w-3xl">
+        <div class="adg-ed-toc-head">
+          <div class="flex items-center gap-2">
+            <svg xmlns="http://www.w3.org/2000/svg" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.3" stroke-linecap="round" stroke-linejoin="round" class="text-link"><path d="M4 7V4h16v3"/><line x1="12" y1="4" x2="12" y2="20"/><line x1="8" y1="20" x2="16" y2="20"/></svg>
+            <h3 class="text-sm font-bold text-ink">Global Font & Typography</h3>
+          </div>
+          <button id="adg-ed-typography-close" type="button" class="adg-ed-toc-close-btn" aria-label="Close Typography settings">✕</button>
+        </div>
+        <p class="text-xs text-mute mb-4">Choose curated font pairing presets or customize document-wide heading and body fonts, scale and vertical spacing.</p>
+
+        <!-- Font Pairing Presets Grid -->
+        <div class="mb-4">
+          <label class="block text-xs font-bold text-ink mb-1.5">Curated Font Pairings</label>
+          <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-2.5" role="radiogroup" aria-label="Font pairing presets" id="adg-ed-typo-presets-grid">
+            {FONT_PAIRING_PRESETS.map((p) => (
+              <button
+                type="button"
+                class="adg-typo-preset-btn select-none group"
+                data-typo-preset={p.id}
+                role="radio"
+                title={`Apply ${p.name} pairing preset`}
+              >
+                <div class="flex items-center justify-between gap-1 mb-1">
+                  <span class="text-xs font-bold text-ink group-hover:text-link transition-colors truncate">{p.name}</span>
+                  <span class="adg-typo-preset-check w-3.5 h-3.5 rounded-full bg-link text-white flex items-center justify-center shrink-0 hidden">
+                    <svg xmlns="http://www.w3.org/2000/svg" width="8" height="8" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"><path d="M20 6 9 17l-5-5"/></svg>
+                  </span>
+                </div>
+                <div class="text-[10.5px] font-medium text-link/90 mb-1">
+                  {p.headingFont} + {p.bodyFont}
+                </div>
+                <p class="text-[10px] text-mute line-clamp-2 leading-tight">{p.desc}</p>
+              </button>
+            ))}
+          </div>
+        </div>
+
+        <!-- Custom Heading & Body Fonts Grid -->
+        <div class="pt-3 border-t border-hairline mb-4 grid grid-cols-1 sm:grid-cols-2 gap-3">
+          <div>
+            <label class="block text-xs font-bold text-ink mb-1" for="adg-typo-heading-font">Heading Font</label>
+            <select id="adg-typo-heading-font" class="w-full h-8 px-2.5 text-xs bg-canvas border border-hairline rounded-md text-ink focus:outline-none focus:border-link transition-all">
+              <option value="">Default (Preset Font)</option>
+              {SUPPORTED_FONTS.map((f) => (
+                <option value={f.name}>{f.name} ({f.category === 'serif' ? 'Serif' : 'Sans'})</option>
+              ))}
+            </select>
+          </div>
+          <div>
+            <label class="block text-xs font-bold text-ink mb-1" for="adg-typo-body-font">Body Font</label>
+            <select id="adg-typo-body-font" class="w-full h-8 px-2.5 text-xs bg-canvas border border-hairline rounded-md text-ink focus:outline-none focus:border-link transition-all">
+              <option value="">Default (Preset Font)</option>
+              {SUPPORTED_FONTS.map((f) => (
+                <option value={f.name}>{f.name} ({f.category === 'serif' ? 'Serif' : 'Sans'})</option>
+              ))}
+            </select>
+          </div>
+        </div>
+
+        <!-- Scale, Line Height & Spacing Controls Grid -->
+        <div class="pt-3 border-t border-hairline mb-4 grid grid-cols-2 sm:grid-cols-4 gap-2.5">
+          <div>
+            <label class="block text-xs font-bold text-ink mb-1" for="adg-typo-base-size">Base Font Size</label>
+            <select id="adg-typo-base-size" class="w-full h-8 px-2 text-xs bg-canvas border border-hairline rounded-md text-ink focus:outline-none focus:border-link">
+              <option value="9.5pt">9.5pt Compact</option>
+              <option value="10pt">10pt Small</option>
+              <option value="10.5pt">10.5pt Medium</option>
+              <option value="11pt" selected>11pt Standard</option>
+              <option value="11.5pt">11.5pt Generous</option>
+              <option value="12pt">12pt Large</option>
+              <option value="13pt">13pt Extra Large</option>
+            </select>
+          </div>
+          <div>
+            <label class="block text-xs font-bold text-ink mb-1" for="adg-typo-line-height">Line Height</label>
+            <select id="adg-typo-line-height" class="w-full h-8 px-2 text-xs bg-canvas border border-hairline rounded-md text-ink focus:outline-none focus:border-link">
+              <option value="1.4">1.4 Compact</option>
+              <option value="1.55">1.55 Balanced</option>
+              <option value="1.6" selected>1.6 Standard</option>
+              <option value="1.75">1.75 Relaxed</option>
+              <option value="2.0">2.0 Double</option>
+            </select>
+          </div>
+          <div>
+            <label class="block text-xs font-bold text-ink mb-1" for="adg-typo-para-spacing">Paragraph Spacing</label>
+            <select id="adg-typo-para-spacing" class="w-full h-8 px-2 text-xs bg-canvas border border-hairline rounded-md text-ink focus:outline-none focus:border-link">
+              <option value="6pt">6pt Compact</option>
+              <option value="10pt" selected>10pt Standard</option>
+              <option value="14pt">14pt Relaxed</option>
+              <option value="18pt">18pt Wide</option>
+            </select>
+          </div>
+          <div>
+            <label class="block text-xs font-bold text-ink mb-1" for="adg-typo-letter-spacing">Letter Spacing</label>
+            <select id="adg-typo-letter-spacing" class="w-full h-8 px-2 text-xs bg-canvas border border-hairline rounded-md text-ink focus:outline-none focus:border-link">
+              <option value="-0.02em">Tight (-0.02em)</option>
+              <option value="normal" selected>Normal</option>
+              <option value="0.02em">Wide (+0.02em)</option>
+              <option value="0.05em">Wider (+0.05em)</option>
+            </select>
+          </div>
+        </div>
+
+        <!-- Live Typography Preview Card -->
+        <div class="pt-3 border-t border-hairline mb-4">
+          <label class="block text-xs font-bold text-ink mb-1.5">Live Typography Preview</label>
+          <div class="rounded-lg border border-hairline bg-canvas p-4 transition-all" id="adg-typo-preview-box">
+            <h1 class="text-lg font-bold text-ink mb-1" id="adg-typo-preview-h1" style="color: #09090b;">1. Executive Summary & Delivery</h1>
+            <h2 class="text-sm font-semibold text-ink/90 mb-2" id="adg-typo-preview-h2" style="color: #09090b;">1.1 Operating Principles & Cadence</h2>
+            <p class="text-xs text-ink/80 leading-relaxed" id="adg-typo-preview-p" style="color: #1f2937;">
+              Transform complex information into beautifully formatted, publication-ready documents with refined typography, accurate hierarchy, and natural vertical rhythm across screen and print.
+            </p>
+          </div>
+        </div>
+
+        <!-- Footer Actions -->
+        <div class="flex items-center justify-between pt-3 border-t border-hairline">
+          <button id="adg-ed-typography-reset" type="button" class="text-xs text-mute hover:text-ink font-medium">Reset to Default</button>
+          <div class="flex items-center gap-2">
+            <button id="adg-ed-typography-cancel" type="button" class="adg-hd-btn">Cancel</button>
+            <button id="adg-ed-typography-apply" type="button" class="adg-hd-btn adg-hd-btn--primary">Apply to Document</button>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <!-- Empty state -->
+    <div id="adg-ed-empty" class="adg-ed-empty">
+      <div class="adg-ed-empty-card">
+        <h2>Nothing to edit yet</h2>
+        <p>Create a document first in Smart Document Studio, then click <strong>Edit Document</strong> to open it here in the page-by-page editor.</p>
+        <button id="adg-ed-goback" type="button" class="adg-hd-btn adg-hd-btn--primary">Go to Studio</button>
+      </div>
+    </div>
+
+    <!-- PDF preview overlay -->
+    <div id="adg-ed-pdf" class="adg-ed-pdf-overlay" aria-hidden="true">
+      <div class="adg-ed-pdf-bar">
+        <button id="adg-ed-pdf-back" type="button" class="adg-hd-btn">
+          <svg xmlns="http://www.w3.org/2000/svg" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><line x1="19" y1="12" x2="5" y2="12"/><polyline points="12 19 5 12 12 5"/></svg>
+          <span class="adg-hd-btn-label">Back to Editor</span>
+        </button>
+        <span class="adg-hd-sep"></span>
+        <span id="adg-ed-pdf-count" class="adg-hd-meta"></span>
+        <span class="adg-hd-spacer"></span>
+        <button id="adg-ed-pdf-download" type="button" class="adg-hd-btn adg-hd-btn--primary" title="Download PDF">
+          <svg xmlns="http://www.w3.org/2000/svg" width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><polyline points="7 10 12 15 17 10"/><line x1="12" y1="15" x2="12" y2="3"/></svg>
+          Download PDF
+        </button>
+      </div>
+      <div id="adg-ed-pdf-pages" class="adg-ed-pdf-pages"></div>
+    </div>
+  </div>
+
+  <script src="/src/scripts/ai-document-editor.ts"></script>
+</Layout>
