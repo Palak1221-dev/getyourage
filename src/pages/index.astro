@@ -96,13 +96,14 @@ const tools = [
     popular: true,
     tag: "Productivity"
   },
-  ...(import.meta.env.DEV ? [{
+  {
     title: "Smart Document Studio",
-    description: "Transform raw text and uploaded documents into professionally structured, beautifully formatted and fully editable documents.",
+    description: "Create, structure, edit, and format professional documents with ease.",
     href: "/smart-document-studio/",
     icon: "document",
+    popular: true,
     tag: "Generators"
-  }] : [])
+  }
 ];
 
 const whyTooltails = [

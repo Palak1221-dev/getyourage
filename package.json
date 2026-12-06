@@ -23,6 +23,7 @@
     "test:route": "node scripts/test-route-migration.cjs",
     "test:pdf": "node scripts/test-download-pdf-feedback.cjs",
     "test:mobile": "node scripts/test-mobile-responsiveness.cjs",
+    "test:discovery": "node scripts/test-tools-discovery.cjs",
     "test": "node --experimental-strip-types scripts/test-scoring.ts && node --experimental-strip-types scripts/test-planner-engine.ts",
     "build": "astro build",
     "preview": "astro preview",
