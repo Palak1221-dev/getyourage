@@ -1217,7 +1217,7 @@ const detectChips = ["Title", "Headings", "Lists", "Tables", "Quotes", "Code", "
     <div class="adg-styles-modal-box p-6 sm:p-8">
       <div class="flex items-center justify-between pb-4 mb-6 border-b border-hairline">
         <div>
-          <h3 class="text-xl font-bold text-ink">Document Style &amp; Typography Standards</h3>
+          <p class="text-xl font-bold text-ink">Document Style &amp; Typography Standards</p>
           <p class="text-xs text-mute mt-1">Compare typography, hierarchy, and margins across all 5 publishing presets.</p>
         </div>
         <button id="adg-styles-modal-close" type="button" class="w-8 h-8 rounded-lg border border-hairline bg-canvas flex items-center justify-center text-mute hover:text-ink hover:bg-canvas-soft transition-colors cursor-pointer" aria-label="Close modal">
@@ -1278,23 +1278,23 @@ const detectChips = ["Title", "Headings", "Lists", "Tables", "Quotes", "Code", "
   <section class="px-4 sm:px-6 py-8 bg-canvas border-t border-hairline/60">
     <div class="max-w-7xl mx-auto">
       <div class="flex items-center gap-3 mb-6">
-        <h3 class="adg-section-label text-xs font-bold text-mute uppercase tracking-widest whitespace-nowrap">How It Works</h3>
+        <h2 class="adg-section-label text-xs font-bold text-mute uppercase tracking-widest whitespace-nowrap">How It Works</h2>
         <div class="h-px w-full bg-hairline"></div>
       </div>
       <div class="grid grid-cols-1 md:grid-cols-3 gap-4">
         <div class="p-5 rounded-2xl bg-canvas-soft border border-hairline/80 shadow-xs hover:border-hairline-strong/60 transition-colors">
           <div class="w-8 h-8 rounded-lg bg-link/10 text-link font-bold text-xs flex items-center justify-center mb-3">01</div>
-          <h4 class="text-sm font-bold text-ink mb-1">Paste or Upload</h4>
+          <h3 class="text-sm font-bold text-ink mb-1">Paste or Upload</h3>
           <p class="text-xs text-body leading-relaxed">Paste your unformatted notes, research text, or import a PDF / Word document directly.</p>
         </div>
         <div class="p-5 rounded-2xl bg-canvas-soft border border-hairline/80 shadow-xs hover:border-hairline-strong/60 transition-colors">
           <div class="w-8 h-8 rounded-lg bg-link/10 text-link font-bold text-xs flex items-center justify-center mb-3">02</div>
-          <h4 class="text-sm font-bold text-ink mb-1">Automatic Structure</h4>
+          <h3 class="text-sm font-bold text-ink mb-1">Automatic Structure</h3>
           <p class="text-xs text-body leading-relaxed">Local algorithms detect titles, headings, bullet &amp; numbered lists, tables, quotes, and chapters.</p>
         </div>
         <div class="p-5 rounded-2xl bg-canvas-soft border border-hairline/80 shadow-xs hover:border-hairline-strong/60 transition-colors">
           <div class="w-8 h-8 rounded-lg bg-link/10 text-link font-bold text-xs flex items-center justify-center mb-3">03</div>
-          <h4 class="text-sm font-bold text-ink mb-1">Preview &amp; Download</h4>
+          <h3 class="text-sm font-bold text-ink mb-1">Preview &amp; Download</h3>
           <p class="text-xs text-body leading-relaxed">View your paginated A4 document in the workspace or editor, then export directly to print-perfect PDF.</p>
         </div>
       </div>
@@ -1305,7 +1305,7 @@ const detectChips = ["Title", "Headings", "Lists", "Tables", "Quotes", "Code", "
   <section class="px-4 sm:px-6 py-8">
     <div class="max-w-7xl mx-auto">
       <div class="flex items-center gap-3 mb-4">
-        <h3 class="adg-section-label text-xs font-bold text-mute uppercase tracking-widest whitespace-nowrap">What Gets Detected</h3>
+        <h2 class="adg-section-label text-xs font-bold text-mute uppercase tracking-widest whitespace-nowrap">What Gets Detected</h2>
         <div class="h-px w-full bg-hairline"></div>
       </div>
       <p class="text-xs sm:text-sm text-body max-w-2xl leading-relaxed mb-5">Smart Document Studio recognizes structure in your text and organizes it into a polished, professional document without changing a single word.</p>
@@ -1327,7 +1327,7 @@ const detectChips = ["Title", "Headings", "Lists", "Tables", "Quotes", "Code", "
           <svg xmlns="http://www.w3.org/2000/svg" width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z"/></svg>
         </div>
         <div class="flex-1 min-w-0">
-          <h4 class="text-base font-bold text-ink">100% Local &amp; Private</h4>
+          <h2 class="text-base font-bold text-ink">100% Local &amp; Private</h2>
           <p class="text-xs text-body leading-relaxed mt-0.5">Every keystroke stays on your device — structure detection, pagination, and PDF generation all run in your browser.</p>
         </div>
         <div class="flex flex-wrap items-center gap-x-3 gap-y-1.5 shrink-0 text-xs font-semibold text-mute">
@@ -1344,7 +1344,7 @@ const detectChips = ["Title", "Headings", "Lists", "Tables", "Quotes", "Code", "
   <!-- FAQ -->
   <section class="px-4 sm:px-6 py-6">
     <div class="max-w-7xl mx-auto">
-      <FAQ items={faqItems} />
+      <FAQ items={faqItems} renderSchema={false} />
     </div>
   </section>
 
